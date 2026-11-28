@@ -1,0 +1,44 @@
+name: Update live list
+
+on:
+  schedule:
+    - cron: '7,37 * * * *'   # about every 30 minutes
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['build.mjs', 'template.html', '.github/workflows/update.yml']
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build page
+        run: node build.mjs
+      - name: Daily commit (keeps the schedule from being paused)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/last-updated.txt
+          git diff --cached --quiet || (git commit -m "Daily refresh $(date -u +%F)" && git push)
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - id: deploy
+        uses: actions/deploy-pages@v4

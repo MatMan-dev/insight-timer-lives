@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Every Insight Timer live session – unofficial list</title>
+<meta name="description" content="Every upcoming live meditation, yoga, music and talk session on Insight Timer in one list, not just the featured ones. Updated every 30 minutes.">
+<meta property="og:title" content="Every Insight Timer live session">
+<meta property="og:description" content="All upcoming Insight Timer lives in one list, not just the featured ones. Unofficial, updated every 30 minutes.">
+<meta property="og:type" content="website">
+<style>
+:root{--bg:#faf8f5;--card:#fff;--ink:#1d1b19;--muted:#6f6a64;--line:#e9e4dd;--live:#d93a2b;--accent:#2f5d50}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 18px 60px}
+header h1{font-size:clamp(24px,4vw,34px);line-height:1.15;margin:0 0 6px;letter-spacing:-.01em}
+header p{margin:0;color:var(--muted)}
+.controls{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 0 10px;margin-top:14px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer;color:var(--ink)}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip .c{opacity:.6;margin-left:4px;font-size:12px}
+input[type=search]{margin-left:auto;min-width:200px;flex:0 1 260px;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;background:#fff}
+h2{font-size:19px;margin:30px 0 12px;display:flex;align-items:center;gap:8px}
+h2.live{color:var(--live)}
+h2 .dot{width:9px;height:9px;border-radius:50%;background:var(--live);animation:p 1.6s infinite}
+@keyframes p{50%{opacity:.25}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.08)}
+.pic{position:relative;aspect-ratio:4/3;background:linear-gradient(135deg,#dfe8e3,#efe6da);overflow:hidden}
+.pic img{width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block}
+.pic img.av{width:46%;height:auto;aspect-ratio:1;border-radius:50%;margin:12% auto 0;object-position:center}
+.badge{position:absolute;top:10px;left:10px;background:rgba(255,255,255,.95);border-radius:8px;padding:3px 9px;font-weight:700;font-size:13px}
+.badge.live{background:var(--live);color:#fff}
+.type{position:absolute;top:10px;right:10px;background:rgba(29,27,25,.75);color:#fff;border-radius:8px;padding:3px 8px;font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+.body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.title{font-weight:650;font-size:15.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.desc{color:var(--muted);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.who{display:flex;align-items:center;gap:8px;font-size:13.5px;margin-top:auto}
+.who img{width:24px;height:24px;border-radius:50%;object-fit:cover;background:var(--line)}
+.meta{color:var(--muted);font-size:12.5px}
+.empty{color:var(--muted);padding:30px 0}
+footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
+@media (max-width:520px){.type{top:auto;bottom:8px;right:8px;font-size:10px}.badge{font-size:12px;top:8px;left:8px}.grid{grid-template-columns:1fr 1fr;gap:10px}.desc{display:none}.body{padding:10px}.title{font-size:14px}input[type=search]{margin-left:0;flex:1 1 100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Every Insight Timer live session</h1>
+  <p>All upcoming lives in one place, not just the featured ones. Tap a session to open it on Insight Timer. Times are in your time zone (<span id="tz"></span>).</p>
+</header>
+<div class="controls" id="controls"></div>
+<main id="out"></main>
+<footer>
+  Unofficial list. Not affiliated with or endorsed by Insight Timer. Sessions open and play on insighttimer.com.
+  Updates about every 30 minutes; last update <span id="upd"></span>.
+</footer>
+</div>
+<script>
+const DATA = /*__DATA__*/null;
+const TYPES = {YOGA:'Yoga',GUIDED:'Meditation',MUSIC:'Music',TALK:'Talk'};
+const label = k => TYPES[k] || 'Other';
+let filter = 'ALL', q = '';
+const $ = (t, cls, txt) => { const n = document.createElement(t); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+const fmtTime = ms => new Date(ms).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+const dayKey = ms => new Date(ms).toDateString();
+function dayLabel(ms){
+  const d = new Date(ms), t = new Date(), tm = new Date(Date.now() + 864e5);
+  if (d.toDateString() === t.toDateString()) return 'Later today';
+  if (d.toDateString() === tm.toDateString()) return 'Tomorrow';
+  return d.toLocaleDateString([], {weekday:'long', day:'numeric', month:'long'});
+}
+function card(ev, live){
+  const a = $('a', 'card'); a.href = 'https://insighttimer.com/events/' + ev.id; a.target = '_blank'; a.rel = 'noopener';
+  const pic = $('div', 'pic');
+  const avatar = ev.a ? 'https://users.insighttimer.com/' + ev.a + '/pictures/square_medium.jpeg' : '';
+  const img = new Image(); img.loading = 'lazy'; img.alt = ''; img.decoding = 'async';
+  const useAvatar = () => { if (avatar && img.src !== avatar) { img.className = 'av'; img.src = avatar; } else img.remove(); };
+  img.addEventListener('error', useAvatar);
+  if (ev.im) img.src = ev.im; else if (avatar) { img.className = 'av'; img.src = avatar; }
+  if (img.src) pic.append(img);
+  pic.append($('span', 'badge' + (live ? ' live' : ''), live ? '● LIVE' : fmtTime(ev.s)), $('span', 'type', label(ev.k)));
+  const body = $('div', 'body');
+  body.append($('div', 'title', ev.ti));
+  if (ev.d) body.append($('div', 'desc', ev.d));
+  const who = $('div', 'who');
+  if (avatar) { const ai = new Image(); ai.loading = 'lazy'; ai.alt = ''; ai.src = avatar; ai.addEventListener('error', () => ai.remove()); who.append(ai); }
+  who.append($('span', '', ev.w));
+  const mins = Math.round((ev.e - ev.s) / 6e4);
+  const bits = [live ? 'Ends ' + fmtTime(ev.e) : (mins >= 60 ? (mins / 60).toFixed(mins % 60 ? 1 : 0) + ' hr' : mins + ' min')];
+  if (ev.n) bits.push(ev.n.toLocaleString() + ' attending');
+  body.append(who, $('div', 'meta', bits.join(' · ')));
+  a.append(pic, body);
+  return a;
+}
+function render(){
+  const now = Date.now();
+  const evs = DATA.events.filter(e => e.e > now);
+  const ctr = document.getElementById('controls'); ctr.textContent = '';
+  const counts = {}; evs.forEach(e => { const l = label(e.k); counts[l] = (counts[l] || 0) + 1; });
+  ['ALL', 'Meditation', 'Yoga', 'Music', 'Talk', 'Other'].filter(k => k === 'ALL' || counts[k]).forEach(k => {
+    const b = $('button', 'chip' + (filter === k ? ' on' : ''), k === 'ALL' ? 'All' : k);
+    b.append($('span', 'c', String(k === 'ALL' ? evs.length : counts[k])));
+    b.onclick = () => { filter = k; render(); };
+    ctr.append(b);
+  });
+  const s = $('input'); s.type = 'search'; s.placeholder = 'Search title or teacher…'; s.value = q;
+  s.oninput = () => { q = s.value; draw(); };
+  ctr.append(s);
+  draw();
+  function draw(){
+    const out = document.getElementById('out'); out.textContent = '';
+    const ql = q.trim().toLowerCase();
+    const list = evs.filter(e => (filter === 'ALL' || label(e.k) === filter) && (!ql || (e.ti + ' ' + e.w).toLowerCase().includes(ql)));
+    const liveNow = list.filter(e => e.s <= now), later = list.filter(e => e.s > now);
+    if (liveNow.length) {
+      const h = $('h2', 'live'); h.append($('span', 'dot'), document.createTextNode('Live now'));
+      const g = $('div', 'grid'); liveNow.forEach(e => g.append(card(e, true)));
+      out.append(h, g);
+    }
+    let cur = null, g = null;
+    later.forEach(e => {
+      const k = dayKey(e.s);
+      if (k !== cur) { cur = k; out.append($('h2', '', dayLabel(e.s))); g = $('div', 'grid'); out.append(g); }
+      g.append(card(e, false));
+    });
+    if (!list.length) out.append($('p', 'empty', 'No sessions match.'));
+  }
+}
+document.getElementById('tz').textContent = Intl.DateTimeFormat().resolvedOptions().timeZone || 'local';
+document.getElementById('upd').textContent = new Date(DATA.updated).toLocaleString([], {weekday:'short', hour:'2-digit', minute:'2-digit'});
+render();
+setInterval(() => { if (document.activeElement?.type !== 'search') render(); }, 60000);
+</script>
+</body>
+</html>
