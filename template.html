@@ -62,7 +62,9 @@ footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid va
 const DATA = /*__DATA__*/null;
 const TYPES = {YOGA:'Yoga',GUIDED:'Meditation',MUSIC:'Music',TALK:'Talk'};
 const label = k => TYPES[k] || 'Other';
-let filter = 'ALL', q = '';
+const FROM_URL = {yoga:'Yoga', meditation:'Meditation', music:'Music', talk:'Talk', talks:'Talk', other:'Other'};
+let filter = FROM_URL[(new URLSearchParams(location.search).get('type') || location.hash.slice(1)).toLowerCase()] || 'ALL', q = '';
+if (filter === 'Yoga') { document.title = 'Every Insight Timer live yoga class – unofficial list'; }
 const $ = (t, cls, txt) => { const n = document.createElement(t); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
 const fmtTime = ms => new Date(ms).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
 const dayKey = ms => new Date(ms).toDateString();
@@ -103,7 +105,7 @@ function render(){
   ['ALL', 'Meditation', 'Yoga', 'Music', 'Talk', 'Other'].filter(k => k === 'ALL' || counts[k]).forEach(k => {
     const b = $('button', 'chip' + (filter === k ? ' on' : ''), k === 'ALL' ? 'All' : k);
     b.append($('span', 'c', String(k === 'ALL' ? evs.length : counts[k])));
-    b.onclick = () => { filter = k; render(); };
+    b.onclick = () => { filter = k; try { history.replaceState(null, '', k === 'ALL' ? location.pathname : '?type=' + k.toLowerCase()); } catch (e) {} render(); };
     ctr.append(b);
   });
   const s = $('input'); s.type = 'search'; s.placeholder = 'Search title or teacher…'; s.value = q;
