@@ -140,7 +140,7 @@ function card(ev, live){
     const r = $('div', 'remind', '🔔 Remind me: ');
     const g = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(ev.ti + (ev.w ? ' – ' + ev.w : '')) +
       '&dates=' + gdate(ev.s) + '/' + gdate(ev.e) + '&details=' + encodeURIComponent('Join live (free): ' + url) + '&location=' + encodeURIComponent(url);
-    r.append(link('', 'e/' + ev.id + '-' + ev.s + '.ics', 'Apple/Outlook'), document.createTextNode(' · '), link('', g, 'Google', true));
+    r.append(link('', url, 'Insight Timer app', true), document.createTextNode(' · '), link('', 'e/' + ev.id + '-' + ev.s + '.ics', 'Apple/Outlook'), document.createTextNode(' · '), link('', g, 'Google', true));
     foot.append(r);
   }
   c.append(a, foot);
@@ -155,7 +155,7 @@ function renderPanel(){
   const p = document.getElementById('panel'); p.textContent = '';
   if (teacher) {
     const box = $('div', 'panel');
-    box.append($('h2', '', teacherName ? 'Live sessions with ' + teacherName : 'Teacher not found'));
+    box.append($('h2', '', teacherName ? 'Live sessions with ' + teacherName : 'No live sessions found for this teacher in the next week'));
     if (teacherName) {
       box.append($('div', '', 'Subscribe once and every new live from ' + teacherName + ' appears in your calendar automatically.'), subscribeButtons(teacher));
     }
