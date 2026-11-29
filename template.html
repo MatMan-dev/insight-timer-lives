@@ -6,8 +6,13 @@
 <title>Every Insight Timer live session – unofficial list</title>
 <meta name="description" content="Every upcoming live meditation, yoga, music and talk session on Insight Timer in one list, not just the featured ones. Updated every 30 minutes.">
 <meta property="og:title" content="Every Insight Timer live session">
-<meta property="og:description" content="All upcoming Insight Timer lives in one list, not just the featured ones. Unofficial, updated every 30 minutes.">
+<meta property="og:description" content="Free live meditation, yoga, music and talks. Every session in one list, in your time zone. Unofficial, updated every 30 minutes.">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://matman-dev.github.io/insight-timer-lives/">
+<meta property="og:image" content="https://matman-dev.github.io/insight-timer-lives/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 :root{--bg:#faf8f5;--card:#fff;--ink:#1d1b19;--muted:#6f6a64;--line:#e9e4dd;--live:#d93a2b;--accent:#2f5d50}
 *{box-sizing:border-box}
@@ -16,41 +21,57 @@ a{color:inherit}
 .wrap{max-width:1180px;margin:0 auto;padding:28px 18px 60px}
 header h1{font-size:clamp(24px,4vw,34px);line-height:1.15;margin:0 0 6px;letter-spacing:-.01em}
 header p{margin:0;color:var(--muted)}
-.controls{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 0 10px;margin-top:14px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.stale{background:#fff4e5;border:1px solid #f0c27b;border-radius:10px;padding:10px 14px;margin:14px 0 0;font-size:14px}
+.controls{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 0 8px;margin-top:14px;border-bottom:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row+.row{margin-top:8px}
 .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer;color:var(--ink)}
+.chip.small{padding:4px 11px;font-size:13px}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .chip .c{opacity:.6;margin-left:4px;font-size:12px}
 input[type=search]{margin-left:auto;min-width:200px;flex:0 1 260px;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;background:#fff}
-h2{font-size:19px;margin:30px 0 12px;display:flex;align-items:center;gap:8px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:14px 0 0;font-size:14px}
+.panel h2{margin:0 0 4px;font-size:18px}
+.panel .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.btn{display:inline-block;border:1px solid var(--accent);color:var(--accent);background:#fff;border-radius:8px;padding:6px 12px;font-size:13.5px;text-decoration:none;cursor:pointer;font:inherit}
+.btn.fill{background:var(--accent);color:#fff}
+h2.day{font-size:19px;margin:30px 0 12px;display:flex;align-items:center;gap:8px}
 h2.live{color:var(--live)}
 h2 .dot{width:9px;height:9px;border-radius:50%;background:var(--live);animation:p 1.6s infinite}
 @keyframes p{50%{opacity:.25}}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
-.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;transition:transform .15s,box-shadow .15s}
-.card:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.08)}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:box-shadow .15s}
+.card:hover{box-shadow:0 8px 22px rgba(0,0,0,.08)}
+.card .main{text-decoration:none;display:flex;flex-direction:column;flex:1}
 .pic{position:relative;aspect-ratio:4/3;background:linear-gradient(135deg,#dfe8e3,#efe6da);overflow:hidden}
 .pic img{width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block}
 .pic img.av{width:46%;height:auto;aspect-ratio:1;border-radius:50%;margin:12% auto 0;object-position:center}
 .badge{position:absolute;top:10px;left:10px;background:rgba(255,255,255,.95);border-radius:8px;padding:3px 9px;font-weight:700;font-size:13px}
 .badge.live{background:var(--live);color:#fff}
 .type{position:absolute;top:10px;right:10px;background:rgba(29,27,25,.75);color:#fff;border-radius:8px;padding:3px 8px;font-size:11px;letter-spacing:.04em;text-transform:uppercase}
-.body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.body{padding:12px 14px 6px;display:flex;flex-direction:column;gap:8px}
 .title{font-weight:650;font-size:15.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .desc{color:var(--muted);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.who{display:flex;align-items:center;gap:8px;font-size:13.5px;margin-top:auto}
+.foot{padding:4px 14px 12px;display:flex;flex-direction:column;gap:6px}
+.who{display:flex;align-items:center;gap:8px;font-size:13.5px;text-decoration:none}
+.who:hover span{text-decoration:underline}
 .who img{width:24px;height:24px;border-radius:50%;object-fit:cover;background:var(--line)}
 .meta{color:var(--muted);font-size:12.5px}
+.remind{font-size:12.5px;color:var(--accent)}
+.remind a{color:var(--accent);font-weight:600}
 .empty{color:var(--muted);padding:30px 0}
 footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
-@media (max-width:520px){.type{top:auto;bottom:8px;right:8px;font-size:10px}.badge{font-size:12px;top:8px;left:8px}.grid{grid-template-columns:1fr 1fr;gap:10px}.desc{display:none}.body{padding:10px}.title{font-size:14px}input[type=search]{margin-left:0;flex:1 1 100%}}
+@media (max-width:520px){.type{top:auto;bottom:8px;right:8px;font-size:10px}.badge{font-size:12px;top:8px;left:8px}.grid{grid-template-columns:1fr 1fr;gap:10px}.desc{display:none}.body{padding:10px 10px 4px}.foot{padding:4px 10px 10px}.title{font-size:14px}input[type=search]{margin-left:0;flex:1 1 100%}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
-  <h1>Every Insight Timer live session</h1>
+  <h1 id="h1">Every Insight Timer live session</h1>
   <p>All upcoming lives in one place, not just the featured ones. Tap a session to open it on Insight Timer. Times are in your time zone (<span id="tz"></span>).</p>
 </header>
+<div id="stale"></div>
+<div id="panel"></div>
 <div class="controls" id="controls"></div>
 <main id="out"></main>
 <footer>
@@ -61,78 +82,142 @@ footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid va
 <script>
 const DATA = /*__DATA__*/null;
 const TYPES = {YOGA:'Yoga',GUIDED:'Meditation',MUSIC:'Music',TALK:'Talk'};
+const TYPE_FILE = {Yoga:'yoga',Meditation:'meditation',Music:'music',Talk:'talk'};
 const label = k => TYPES[k] || 'Other';
+const P = new URLSearchParams(location.search);
 const FROM_URL = {yoga:'Yoga', meditation:'Meditation', music:'Music', talk:'Talk', talks:'Talk', other:'Other'};
-let filter = FROM_URL[(new URLSearchParams(location.search).get('type') || location.hash.slice(1)).toLowerCase()] || 'ALL', q = '';
-if (filter === 'Yoga') { document.title = 'Every Insight Timer live yoga class – unofficial list'; }
+let filter = FROM_URL[(P.get('type') || location.hash.slice(1)).toLowerCase()] || 'ALL';
+let when = 'any', q = P.get('q') || '';
+const teacher = (P.get('teacher') || '').toLowerCase();
+const teacherName = teacher && DATA.teachers ? DATA.teachers[teacher] : '';
+const BASE = location.origin + location.pathname.replace(/[^/]*$/, '');
+const webcal = f => BASE.replace(/^https?:/, 'webcal:') + 'cal/' + f + '.ics';
+const gcalSub = f => 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(webcal(f));
 const $ = (t, cls, txt) => { const n = document.createElement(t); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+const link = (cls, href, txt, blank) => { const a = $('a', cls, txt); a.href = href; if (blank) { a.target = '_blank'; a.rel = 'noopener'; } return a; };
 const fmtTime = ms => new Date(ms).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
 const dayKey = ms => new Date(ms).toDateString();
+const gdate = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 function dayLabel(ms){
   const d = new Date(ms), t = new Date(), tm = new Date(Date.now() + 864e5);
   if (d.toDateString() === t.toDateString()) return 'Later today';
   if (d.toDateString() === tm.toDateString()) return 'Tomorrow';
   return d.toLocaleDateString([], {weekday:'long', day:'numeric', month:'long'});
 }
+function inWhen(e, now){
+  if (when === 'any') return true;
+  const t = new Date(now);
+  if (when === 'hour') return e.s <= now + 36e5;
+  if (when === 'evening') { const a = new Date(t).setHours(17,0,0,0), b = new Date(t).setHours(24,0,0,0); return e.s < b && e.e > Math.max(a, now) && (e.s >= a || e.s <= now); }
+  if (when === 'morning') { const a = new Date(t).setHours(24+5,0,0,0), b = new Date(t).setHours(24+12,0,0,0); return e.s >= a && e.s < b; }
+  return true;
+}
 function card(ev, live){
-  const a = $('a', 'card'); a.href = 'https://insighttimer.com/events/' + ev.id; a.target = '_blank'; a.rel = 'noopener';
+  const c = $('div', 'card');
+  const url = 'https://insighttimer.com/events/' + ev.id;
+  const a = link('main', url, null, true);
   const pic = $('div', 'pic');
   const avatar = ev.a ? 'https://users.insighttimer.com/' + ev.a + '/pictures/square_medium.jpeg' : '';
   const img = new Image(); img.loading = 'lazy'; img.alt = ''; img.decoding = 'async';
-  const useAvatar = () => { if (avatar && img.src !== avatar) { img.className = 'av'; img.src = avatar; } else img.remove(); };
-  img.addEventListener('error', useAvatar);
+  img.addEventListener('error', () => { if (avatar && img.src !== avatar) { img.className = 'av'; img.src = avatar; } else img.remove(); });
   if (ev.im) img.src = ev.im; else if (avatar) { img.className = 'av'; img.src = avatar; }
   if (img.src) pic.append(img);
   pic.append($('span', 'badge' + (live ? ' live' : ''), live ? '● LIVE' : fmtTime(ev.s)), $('span', 'type', label(ev.k)));
   const body = $('div', 'body');
   body.append($('div', 'title', ev.ti));
   if (ev.d) body.append($('div', 'desc', ev.d));
-  const who = $('div', 'who');
+  a.append(pic, body);
+  const foot = $('div', 'foot');
+  const who = ev.u ? link('who', '?teacher=' + encodeURIComponent(ev.u)) : $('div', 'who');
+  who.title = ev.u ? 'All sessions with ' + ev.w : '';
   if (avatar) { const ai = new Image(); ai.loading = 'lazy'; ai.alt = ''; ai.src = avatar; ai.addEventListener('error', () => ai.remove()); who.append(ai); }
   who.append($('span', '', ev.w));
   const mins = Math.round((ev.e - ev.s) / 6e4);
   const bits = [live ? 'Ends ' + fmtTime(ev.e) : (mins >= 60 ? (mins / 60).toFixed(mins % 60 ? 1 : 0) + ' hr' : mins + ' min')];
   if (ev.n) bits.push(ev.n.toLocaleString() + ' attending');
-  body.append(who, $('div', 'meta', bits.join(' · ')));
-  a.append(pic, body);
-  return a;
+  foot.append(who, $('div', 'meta', bits.join(' · ')));
+  if (!live) {
+    const r = $('div', 'remind', '🔔 Remind me: ');
+    const g = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(ev.ti + (ev.w ? ' – ' + ev.w : '')) +
+      '&dates=' + gdate(ev.s) + '/' + gdate(ev.e) + '&details=' + encodeURIComponent('Join live (free): ' + url) + '&location=' + encodeURIComponent(url);
+    r.append(link('', 'e/' + ev.id + '-' + ev.s + '.ics', 'Apple/Outlook'), document.createTextNode(' · '), link('', g, 'Google', true));
+    foot.append(r);
+  }
+  c.append(a, foot);
+  return c;
+}
+function subscribeButtons(f){
+  const b = $('div', 'btns');
+  b.append(link('btn fill', webcal(f), '📅 Apple / Outlook calendar'), link('btn', gcalSub(f), 'Google Calendar', true));
+  return b;
+}
+function renderPanel(){
+  const p = document.getElementById('panel'); p.textContent = '';
+  if (teacher) {
+    const box = $('div', 'panel');
+    box.append($('h2', '', teacherName ? 'Live sessions with ' + teacherName : 'Teacher not found'));
+    if (teacherName) {
+      box.append($('div', '', 'Subscribe once and every new live from ' + teacherName + ' appears in your calendar automatically.'), subscribeButtons(teacher));
+    }
+    const back = link('', location.pathname, '← All teachers'); back.style.display = 'inline-block'; back.style.marginTop = '10px';
+    box.append(back);
+    p.append(box);
+  } else if (filter !== 'ALL' && TYPE_FILE[filter]) {
+    const box = $('div', 'panel');
+    box.append($('div', '', 'Get every live ' + filter.toLowerCase() + ' session in your calendar automatically:'), subscribeButtons(TYPE_FILE[filter]));
+    p.append(box);
+  }
 }
 function render(){
   const now = Date.now();
-  const evs = DATA.events.filter(e => e.e > now);
+  const evs = DATA.events.filter(e => e.e > now && (!teacher || e.u === teacher));
   const ctr = document.getElementById('controls'); ctr.textContent = '';
+  const r1 = $('div', 'row'), r2 = $('div', 'row');
   const counts = {}; evs.forEach(e => { const l = label(e.k); counts[l] = (counts[l] || 0) + 1; });
   ['ALL', 'Meditation', 'Yoga', 'Music', 'Talk', 'Other'].filter(k => k === 'ALL' || counts[k]).forEach(k => {
     const b = $('button', 'chip' + (filter === k ? ' on' : ''), k === 'ALL' ? 'All' : k);
     b.append($('span', 'c', String(k === 'ALL' ? evs.length : counts[k])));
-    b.onclick = () => { filter = k; try { history.replaceState(null, '', k === 'ALL' ? location.pathname : '?type=' + k.toLowerCase()); } catch (e) {} render(); };
-    ctr.append(b);
+    b.onclick = () => { filter = k; if (!teacher) { try { history.replaceState(null, '', k === 'ALL' ? location.pathname : '?type=' + k.toLowerCase()); } catch (e) {} } renderPanel(); render(); };
+    r1.append(b);
   });
   const s = $('input'); s.type = 'search'; s.placeholder = 'Search title or teacher…'; s.value = q;
   s.oninput = () => { q = s.value; draw(); };
-  ctr.append(s);
+  r1.append(s);
+  [['any','Any time'],['hour','Next hour'],['evening','This evening'],['morning','Tomorrow morning']].forEach(([k, t]) => {
+    const b = $('button', 'chip small' + (when === k ? ' on' : ''), t);
+    b.onclick = () => { when = k; render(); };
+    r2.append(b);
+  });
+  ctr.append(r1, r2);
   draw();
   function draw(){
     const out = document.getElementById('out'); out.textContent = '';
     const ql = q.trim().toLowerCase();
-    const list = evs.filter(e => (filter === 'ALL' || label(e.k) === filter) && (!ql || (e.ti + ' ' + e.w).toLowerCase().includes(ql)));
+    const list = evs.filter(e => (filter === 'ALL' || label(e.k) === filter) && inWhen(e, now) && (!ql || (e.ti + ' ' + e.w).toLowerCase().includes(ql)));
     const liveNow = list.filter(e => e.s <= now), later = list.filter(e => e.s > now);
     if (liveNow.length) {
-      const h = $('h2', 'live'); h.append($('span', 'dot'), document.createTextNode('Live now'));
+      const h = $('h2', 'day live'); h.append($('span', 'dot'), document.createTextNode('Live now'));
       const g = $('div', 'grid'); liveNow.forEach(e => g.append(card(e, true)));
       out.append(h, g);
     }
     let cur = null, g = null;
     later.forEach(e => {
       const k = dayKey(e.s);
-      if (k !== cur) { cur = k; out.append($('h2', '', dayLabel(e.s))); g = $('div', 'grid'); out.append(g); }
+      if (k !== cur) { cur = k; out.append($('h2', 'day', dayLabel(e.s))); g = $('div', 'grid'); out.append(g); }
       g.append(card(e, false));
     });
-    if (!list.length) out.append($('p', 'empty', 'No sessions match.'));
+    if (!list.length) out.append($('p', 'empty', teacher ? 'No live sessions in the next few days. Subscribe above to catch the next one.' : 'No sessions match.'));
   }
 }
+if (teacherName) { document.title = teacherName + ' – live sessions on Insight Timer'; document.getElementById('h1').textContent = teacherName + "'s live sessions"; }
+else if (filter === 'Yoga') { document.title = 'Every Insight Timer live yoga class – unofficial list'; }
 document.getElementById('tz').textContent = Intl.DateTimeFormat().resolvedOptions().timeZone || 'local';
 document.getElementById('upd').textContent = new Date(DATA.updated).toLocaleString([], {weekday:'short', hour:'2-digit', minute:'2-digit'});
+if (Date.now() - DATA.updated > 3 * 36e5) {
+  const st = $('div', 'stale', '⚠️ This list hasn\'t updated since ' + new Date(DATA.updated).toLocaleString([], {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) + '. Sessions may have changed, so check the Insight Timer app to be sure.');
+  document.getElementById('stale').append(st);
+}
+renderPanel();
 render();
 setInterval(() => { if (document.activeElement?.type !== 'search') render(); }, 60000);
 </script>

@@ -1,14 +1,20 @@
-// Builds docs/index.html: an unofficial page listing every upcoming Insight Timer live session.
+// Builds docs/: an unofficial page listing every upcoming Insight Timer live session,
+// plus calendar feeds (per teacher, per type) and a one-off .ics file per session.
 // Runs on GitHub Actions every 30 minutes. No dependencies (Node 20+).
-import { writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync, existsSync, rmSync } from 'node:fs';
 
 const FEED = 'https://filtering.insighttimer-api.net/api/v1/events/filter?content_langs=en&device_lang=en&limit=200&occurrence_types=future,live&type=LIVE_STREAM&offset=';
-const DAYS_AHEAD = 4;
-const MAX_PAGES = 4;
+const PAGE_DAYS = 4;     // what the web page shows
+const CAL_DAYS = 7;      // what calendar feeds include
+const MAX_PAGES = 7;
 
 const UUID = /^[0-9a-f-]{8,64}$/i;
 const SAFE_ID = /^[A-Za-z0-9_-]{6,200}$/;
 const SAFE_USER = /^[A-Za-z0-9._-]{1,80}$/;
+const TYPE_FILES = { YOGA: 'yoga', GUIDED: 'meditation', MUSIC: 'music', TALK: 'talk' };
+const TYPE_NAMES = { yoga: 'yoga classes', meditation: 'meditations', music: 'music sessions', talk: 'talks' };
+const SITE = 'https://matman-dev.github.io/insight-timer-lives/';
+const out = p => new URL('./docs/' + p, import.meta.url);
 
 async function getPage(offset) {
   for (let attempt = 1; attempt <= 3; attempt++) {
@@ -27,47 +33,82 @@ async function getPage(offset) {
 }
 
 const now = Date.now();
-const horizon = now + DAYS_AHEAD * 86400e3;
+const calHorizon = now + CAL_DAYS * 86400e3;
+const pageHorizon = now + PAGE_DAYS * 86400e3;
 const raw = [];
 for (let p = 0; p < MAX_PAGES; p++) {
   const page = await getPage(p * 200);
   raw.push(...page);
   const lastStart = page.length ? (((page.at(-1).item_summary?.event_summary?._next_occurrences || [])[0] || {}).start_date || {}).epoch : 0;
-  if (page.length < 200 || lastStart > horizon) break;
+  if (page.length < 200 || lastStart > calHorizon) break;
 }
 
 const seen = new Set();
-const events = [];
+const all = [];
 for (const x of raw) {
   const e = x?.item_summary?.event_summary;
-  if (!e || !UUID.test(e.id || '') || seen.has(e.id)) continue;
-  const o = (e._next_occurrences || [])[0] || {};
-  const s = o.start_date?.epoch, end = o.end_date?.epoch;
-  if (!s || s > horizon || (end && end < now)) continue;
-  seen.add(e.id);
+  if (!e || !UUID.test(e.id || '')) continue;
   const owner = e.owner || {};
   const still = typeof e.video_trailer_first_frame === 'string' && e.video_trailer_first_frame.startsWith('https://events.insighttimer.com/') ? e.video_trailer_first_frame : '';
-  events.push({
-    id: e.id,
-    ti: String(e.title || '').slice(0, 200),
-    d: String(e.description || '').replace(/\s+/g, ' ').trim().slice(0, 220),
-    s, e: end || s + 3600e3,
-    k: String(((o.broadcast_summary || {}).content_types || ['OTHER'])[0] || 'OTHER').toUpperCase(),
-    n: Number(e.number_of_attendees) || 0,
-    w: String(owner.name || '').slice(0, 80),
-    u: SAFE_USER.test(owner.username || '') ? owner.username : '',
-    a: owner.has_avatar && SAFE_ID.test(owner.id || '') ? owner.id : '',
-    im: still,
-  });
+  for (const o of (e._next_occurrences || [])) {
+    const s = o?.start_date?.epoch, end = o?.end_date?.epoch;
+    if (!s || s > calHorizon || (end && end < now)) continue;
+    const key = e.id + '-' + s;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    all.push({
+      id: e.id,
+      ti: String(e.title || '').slice(0, 200),
+      d: String(e.description || '').replace(/\s+/g, ' ').trim().slice(0, 220),
+      s, e: end || s + 3600e3,
+      k: String(((o.broadcast_summary || {}).content_types || ['OTHER'])[0] || 'OTHER').toUpperCase(),
+      n: Number(e.number_of_attendees) || 0,
+      w: String(owner.name || '').slice(0, 80),
+      u: SAFE_USER.test(owner.username || '') ? owner.username.toLowerCase() : '',
+      a: owner.has_avatar && SAFE_ID.test(owner.id || '') ? owner.id : '',
+      im: still,
+    });
+  }
 }
-events.sort((a, b) => a.s - b.s);
+all.sort((a, b) => a.s - b.s);
+const events = all.filter(e => e.s <= pageHorizon);
 if (events.length < 5) { console.error('Too few events (' + events.length + '), keeping the previous page.'); process.exit(1); }
 
-const data = JSON.stringify({ updated: now, events }).replace(/</g, '\\u003c');
+// Teachers we've ever seen, so a subscribed calendar never disappears.
+const teachersFile = new URL('./teachers.json', import.meta.url);
+const teachers = existsSync(teachersFile) ? JSON.parse(readFileSync(teachersFile, 'utf8')) : {};
+for (const e of all) if (e.u && e.w) teachers[e.u] = e.w;
+const sortedTeachers = Object.fromEntries(Object.entries(teachers).sort(([a], [b]) => a.localeCompare(b)));
+writeFileSync(teachersFile, JSON.stringify(sortedTeachers, null, 1) + '\n');
+
+// ---- iCalendar helpers ----
+const esc = s => String(s || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+const fold = line => { const c = Array.from(line); const parts = []; for (let i = 0; i < c.length; i += 70) parts.push((i ? ' ' : '') + c.slice(i, i + 70).join('')); return parts.join('\r\n'); };
+const dt = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+const vevent = (e, alarm) => [
+  'BEGIN:VEVENT', `UID:${e.id}-${e.s}@insight-timer-lives`, `DTSTAMP:${dt(now)}`, `DTSTART:${dt(e.s)}`, `DTEND:${dt(e.e)}`,
+  `SUMMARY:${esc(e.ti + (e.w ? ' – ' + e.w : ''))}`, `URL:https://insighttimer.com/events/${e.id}`, `LOCATION:${esc('https://insighttimer.com/events/' + e.id)}`,
+  `DESCRIPTION:${esc('Join live (free): https://insighttimer.com/events/' + e.id + '\n\n' + e.d + '\n\nFrom ' + SITE)}`,
+  ...(alarm ? ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Live session starting soon', 'TRIGGER:-PT10M', 'END:VALARM'] : []),
+  'END:VEVENT'].map(fold).join('\r\n');
+const calendar = (name, evs, alarm) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//insight-timer-lives//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+  fold(`X-WR-CALNAME:${esc(name)}`), 'X-PUBLISHED-TTL:PT1H', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', ...evs.map(e => vevent(e, alarm)), 'END:VCALENDAR'].join('\r\n') + '\r\n';
+
+rmSync(out('cal/'), { recursive: true, force: true });
+rmSync(out('e/'), { recursive: true, force: true });
+mkdirSync(out('cal/'), { recursive: true });
+mkdirSync(out('e/'), { recursive: true });
+for (const [u, name] of Object.entries(teachers)) {
+  writeFileSync(out(`cal/${u}.ics`), calendar(`${name} – Insight Timer lives`, all.filter(e => e.u === u), false));
+}
+for (const [k, f] of Object.entries(TYPE_FILES)) {
+  writeFileSync(out(`cal/${f}.ics`), calendar(`Insight Timer live ${TYPE_NAMES[f]}`, all.filter(e => e.k === k), false));
+}
+for (const e of events) writeFileSync(out(`e/${e.id}-${e.s}.ics`), calendar(e.ti, [e], true));
+
+const data = JSON.stringify({ updated: now, events, teachers: sortedTeachers }).replace(/</g, '\\u003c');
 const template = readFileSync(new URL('./template.html', import.meta.url), 'utf8');
-const html = template.replace('/*__DATA__*/null', () => data);
-mkdirSync(new URL('./docs/', import.meta.url), { recursive: true });
-writeFileSync(new URL('./docs/index.html', import.meta.url), html);
+writeFileSync(out('index.html'), template.replace('/*__DATA__*/null', () => data));
 // Changes once a day, so the daily commit keeps GitHub from pausing the schedule.
-writeFileSync(new URL('./docs/last-updated.txt', import.meta.url), new Date(now).toISOString().slice(0, 10) + '\n');
-console.log(`Wrote ${events.length} sessions.`);
+writeFileSync(out('last-updated.txt'), new Date(now).toISOString().slice(0, 10) + '\n');
+console.log(`Wrote ${events.length} sessions on the page, ${all.length} in calendars, ${Object.keys(teachers).length} teacher feeds.`);
