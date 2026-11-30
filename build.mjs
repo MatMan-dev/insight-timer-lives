@@ -3,7 +3,9 @@
 // Runs on GitHub Actions every 30 minutes. No dependencies (Node 20+).
 import { writeFileSync, mkdirSync, readFileSync, existsSync, rmSync } from 'node:fs';
 
-const FEED = 'https://filtering.insighttimer-api.net/api/v1/events/filter?content_langs=en&device_lang=en&limit=200&occurrence_types=future,live&type=LIVE_STREAM&offset=';
+const FEED = (lang, offset) => `https://filtering.insighttimer-api.net/api/v1/events/filter?content_langs=${lang}&device_lang=${lang}&limit=200&occurrence_types=future,live&type=LIVE_STREAM&offset=${offset}`;
+// Other languages: one page each (about the next day and a half), to keep requests light.
+const EXTRA_LANGS = ['es', 'pt', 'de', 'fr', 'it', 'nl', 'ru', 'pl', 'sv', 'hi', 'ja', 'zh'];
 const PAGE_DAYS = 4;     // what the web page shows
 const CAL_DAYS = 7;      // what calendar feeds include
 const MAX_PAGES = 7;
@@ -16,10 +18,10 @@ const TYPE_NAMES = { yoga: 'yoga classes', meditation: 'meditations', music: 'mu
 const SITE = 'https://matman-dev.github.io/insight-timer-lives/';
 const out = p => new URL('./docs/' + p, import.meta.url);
 
-async function getPage(offset) {
+async function getPage(offset, lang = 'en') {
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
-      const r = await fetch(FEED + offset, { headers: { 'accept': 'application/json' } });
+      const r = await fetch(FEED(lang, offset), { headers: { 'accept': 'application/json' } });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const j = await r.json();
       if (!Array.isArray(j)) throw new Error('unexpected response');
@@ -41,6 +43,16 @@ for (let p = 0; p < MAX_PAGES; p++) {
   raw.push(...page);
   const lastStart = page.length ? (((page.at(-1).item_summary?.event_summary?._next_occurrences || [])[0] || {}).start_date || {}).epoch : 0;
   if (page.length < 200 || lastStart > calHorizon) break;
+}
+const langNames = {};
+for (const l of EXTRA_LANGS) {
+  try {
+    const page = await getPage(0, l);
+    for (const x of page) {
+      const lg = x?.item_summary?.event_summary?.lang;
+      if (lg?.iso_639_1 === l) { raw.push(x); langNames[l] = String(lg.name || l).slice(0, 30); }
+    }
+  } catch (e) { console.error(`language ${l} skipped: ${e.message}`); }
 }
 
 const seen = new Set();
@@ -69,6 +81,7 @@ for (const x of raw) {
       a: owner.has_avatar && SAFE_ID.test(owner.id || '') ? owner.id : '',
       im: still,
       L: liveNow ? 1 : 0,
+      lg: (e.lang?.iso_639_1 && e.lang.iso_639_1 !== 'en') ? String(e.lang.iso_639_1).slice(0, 5) : '',
     });
   }
 }
@@ -108,7 +121,7 @@ for (const [k, f] of Object.entries(TYPE_FILES)) {
 }
 for (const e of events) writeFileSync(out(`e/${e.id}-${e.s}.ics`), calendar(e.ti, [e], true));
 
-const data = JSON.stringify({ updated: now, events, teachers: sortedTeachers }).replace(/</g, '\\u003c');
+const data = JSON.stringify({ updated: now, events, teachers: sortedTeachers, langs: langNames }).replace(/</g, '\\u003c');
 const template = readFileSync(new URL('./template.html', import.meta.url), 'utf8');
 writeFileSync(out('index.html'), template.replace('/*__DATA__*/null', () => data));
 // Changes once a day, so the daily commit keeps GitHub from pausing the schedule.

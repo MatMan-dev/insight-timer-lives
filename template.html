@@ -89,7 +89,9 @@ const overrun = (e, now) => !!e.L && now >= e.e && now < e.e + 2 * 36e5;
 const P = new URLSearchParams(location.search);
 const FROM_URL = {yoga:'Yoga', meditation:'Meditation', music:'Music', talk:'Talk', talks:'Talk', other:'Other'};
 let filter = FROM_URL[(P.get('type') || location.hash.slice(1)).toLowerCase()] || 'ALL';
-let when = 'any', q = P.get('q') || '';
+let when = 'any', q = P.get('q') || '', lang = (P.get('lang') || 'all').toLowerCase();
+const LANGS = DATA.langs || {};
+const langOf = e => e.lg || 'en';
 const teacher = (P.get('teacher') || '').toLowerCase();
 const teacherName = teacher && DATA.teachers ? DATA.teachers[teacher] : '';
 const BASE = location.origin + location.pathname.replace(/[^/]*$/, '');
@@ -124,7 +126,7 @@ function card(ev, live){
   img.addEventListener('error', () => { if (avatar && img.src !== avatar) { img.className = 'av'; img.src = avatar; } else img.remove(); });
   if (ev.im) img.src = ev.im; else if (avatar) { img.className = 'av'; img.src = avatar; }
   if (img.src) pic.append(img);
-  pic.append($('span', 'badge' + (live ? ' live' : ''), live ? '● LIVE' : fmtTime(ev.s)), $('span', 'type', label(ev.k)));
+  pic.append($('span', 'badge' + (live ? ' live' : ''), live ? '● LIVE' : fmtTime(ev.s)), $('span', 'type', label(ev.k) + (ev.lg ? ' · ' + (LANGS[ev.lg] || ev.lg) : '')));
   const body = $('div', 'body');
   body.append($('div', 'title', ev.ti));
   if (ev.d) body.append($('div', 'desc', ev.d));
@@ -190,12 +192,24 @@ function render(){
     b.onclick = () => { when = k; render(); };
     r2.append(b);
   });
+  const r3 = $('div', 'row');
+  const lc = {}; evs.forEach(e => { const l = langOf(e); lc[l] = (lc[l] || 0) + 1; });
+  const others = Object.keys(lc).filter(l => l !== 'en');
+  if (others.length) {
+    [['all', 'All languages'], ['en', 'English'], ...others.map(l => [l, LANGS[l] || l])].forEach(([k, t]) => {
+      const b = $('button', 'chip small' + (lang === k ? ' on' : ''), t);
+      if (k !== 'all') b.append($('span', 'c', String(lc[k] || 0)));
+      b.onclick = () => { lang = k; render(); };
+      r3.append(b);
+    });
+  }
   ctr.append(r1, r2);
+  if (others.length) ctr.append(r3);
   draw();
   function draw(){
     const out = document.getElementById('out'); out.textContent = '';
     const ql = q.trim().toLowerCase();
-    const list = evs.filter(e => (filter === 'ALL' || label(e.k) === filter) && inWhen(e, now) && (!ql || (e.ti + ' ' + e.w).toLowerCase().includes(ql)));
+    const list = evs.filter(e => (filter === 'ALL' || label(e.k) === filter) && (lang === 'all' || langOf(e) === lang) && inWhen(e, now) && (!ql || (e.ti + ' ' + e.w).toLowerCase().includes(ql)));
     const liveNow = list.filter(e => e.s <= now), later = list.filter(e => e.s > now);
     if (liveNow.length) {
       const h = $('h2', 'day live'); h.append($('span', 'dot'), document.createTextNode('Live now'));
