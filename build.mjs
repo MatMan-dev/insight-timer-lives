@@ -52,7 +52,8 @@ for (const x of raw) {
   const still = typeof e.video_trailer_first_frame === 'string' && e.video_trailer_first_frame.startsWith('https://events.insighttimer.com/') ? e.video_trailer_first_frame : '';
   for (const o of (e._next_occurrences || [])) {
     const s = o?.start_date?.epoch, end = o?.end_date?.epoch;
-    if (!s || s > calHorizon || (end && end < now)) continue;
+    const liveNow = !!(o?.has_started && !o?.has_ended);
+    if (!s || s > calHorizon || (end && end < now && !liveNow)) continue;
     const key = e.id + '-' + s;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -67,6 +68,7 @@ for (const x of raw) {
       u: SAFE_USER.test(owner.username || '') ? owner.username.toLowerCase() : '',
       a: owner.has_avatar && SAFE_ID.test(owner.id || '') ? owner.id : '',
       im: still,
+      L: liveNow ? 1 : 0,
     });
   }
 }

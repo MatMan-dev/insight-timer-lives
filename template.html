@@ -84,6 +84,8 @@ const DATA = /*__DATA__*/null;
 const TYPES = {YOGA:'Yoga',GUIDED:'Meditation',MUSIC:'Music',TALK:'Talk'};
 const TYPE_FILE = {Yoga:'yoga',Meditation:'meditation',Music:'music',Talk:'talk'};
 const label = k => TYPES[k] || 'Other';
+// Still live at the last update but past its scheduled end (teachers often run over).
+const overrun = (e, now) => !!e.L && now >= e.e && now < e.e + 2 * 36e5;
 const P = new URLSearchParams(location.search);
 const FROM_URL = {yoga:'Yoga', meditation:'Meditation', music:'Music', talk:'Talk', talks:'Talk', other:'Other'};
 let filter = FROM_URL[(P.get('type') || location.hash.slice(1)).toLowerCase()] || 'ALL';
@@ -133,7 +135,7 @@ function card(ev, live){
   if (avatar) { const ai = new Image(); ai.loading = 'lazy'; ai.alt = ''; ai.src = avatar; ai.addEventListener('error', () => ai.remove()); who.append(ai); }
   who.append($('span', '', ev.w));
   const mins = Math.round((ev.e - ev.s) / 6e4);
-  const bits = [live ? 'Ends ' + fmtTime(ev.e) : (mins >= 60 ? (mins / 60).toFixed(mins % 60 ? 1 : 0) + ' hr' : mins + ' min')];
+  const bits = [live ? (Date.now() >= ev.e ? 'Running over · still live at ' + fmtTime(DATA.updated) : 'Ends ' + fmtTime(ev.e)) : (mins >= 60 ? (mins / 60).toFixed(mins % 60 ? 1 : 0) + ' hr' : mins + ' min')];
   if (ev.n) bits.push(ev.n.toLocaleString() + ' attending');
   foot.append(who, $('div', 'meta', bits.join(' · ')));
   if (!live) {
@@ -170,7 +172,7 @@ function renderPanel(){
 }
 function render(){
   const now = Date.now();
-  const evs = DATA.events.filter(e => e.e > now && (!teacher || e.u === teacher));
+  const evs = DATA.events.filter(e => (e.e > now || overrun(e, now)) && (!teacher || e.u === teacher));
   const ctr = document.getElementById('controls'); ctr.textContent = '';
   const r1 = $('div', 'row'), r2 = $('div', 'row');
   const counts = {}; evs.forEach(e => { const l = label(e.k); counts[l] = (counts[l] || 0) + 1; });
