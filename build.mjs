@@ -16,13 +16,20 @@ const SAFE_USER = /^[A-Za-z0-9._-]{1,80}$/;
 const TYPE_FILES = { YOGA: 'yoga', GUIDED: 'meditation', MUSIC: 'music', TALK: 'talk' };
 const TYPE_NAMES = { yoga: 'yoga classes', meditation: 'meditations', music: 'music sessions', talk: 'talks' };
 const SITE = 'https://matman-dev.github.io/insight-timer-lives/';
-// Insight Timer's own labels for talks: the format (from its hashtags) and its topic flags.
-const TALK_FORMATS = ['lectures', 'readings', 'podcasts', 'interviews'];
+// Insight Timer's own labels, used for the subcategory filters: the hashtags it puts on each
+// session (kept only if the page has a filter for them), plus its topic flags for talks.
+const SUB_TAGS = new Set([
+  'lectures', 'readings', 'podcasts', 'interviews',
+  'hathayoga', 'vinyasayoga', 'restorativeyoga', 'yinyoga', 'iyengaryoga', 'poweryoga', 'kundaliniyoga', 'ashtanga', 'pranayama', 'qigong', 'pilates',
+  'mindfulness', 'visualization', 'breathwork', 'concentration', 'gentlerepetition', 'selfobservation', 'sleep', 'stressanxiety',
+  'soundhealing', 'instrumentalmusic', 'chantingmantras', 'drumming', 'binauralbeats', 'ambientmusic', 'naturesounds',
+]);
 const TALK_TOPICS = { is_spirituality: 'spirituality', is_secular: 'secular', is_science: 'science', is_newage: 'newage', is_religion: 'religion' };
-const talkLabels = e => [
-  ...TALK_FORMATS.filter(t => Array.isArray(e.hashtags) && e.hashtags.includes(t)),
-  ...Object.entries(TALK_TOPICS).filter(([k]) => e[k] === true).map(([, v]) => v),
-];
+const subLabels = (e, kind) => {
+  const g = (Array.isArray(e.hashtags) ? e.hashtags : []).filter(t => typeof t === 'string' && SUB_TAGS.has(t));
+  if (kind === 'TALK') for (const [k, v] of Object.entries(TALK_TOPICS)) if (e[k] === true) g.push(v);
+  return g.length ? g : undefined;
+};
 const out = p => new URL('./docs/' + p, import.meta.url);
 
 async function getPage(offset, lang = 'en') {
@@ -90,7 +97,7 @@ for (const x of raw) {
       a: owner.has_avatar && SAFE_ID.test(owner.id || '') ? owner.id : '',
       im: still,
       L: liveNow ? 1 : 0,
-      g: String(((o.broadcast_summary || {}).content_types || [])[0] || '').toUpperCase() === 'TALK' ? talkLabels(e) : undefined,
+      g: subLabels(e, String(((o.broadcast_summary || {}).content_types || [])[0] || '').toUpperCase()),
       lg: (e.lang?.iso_639_1 && e.lang.iso_639_1 !== 'en') ? String(e.lang.iso_639_1).slice(0, 5) : '',
     });
   }

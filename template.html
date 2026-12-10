@@ -127,10 +127,16 @@ const P = new URLSearchParams(location.search);
 // Insight Timer has no Tai Chi or Pilates category, so these match words in the title or description.
 const TAGS = {'Tai Chi': /\b(tai[ -]?chi|taiji|t'ai chi)\b/i, 'Pilates': /\bpilates\b/i};
 // Talk subcategories: Insight Timer's own format and topic labels for each talk (no guessing).
-const SUBS = [['lectures','Lectures'],['readings','Readings'],['podcasts','Podcasts'],['interviews','Interviews'],['spirituality','Spirituality'],['secular','Secular'],['science','Science'],['newage','New age'],['religion','Religion']];
+const SUBS = {
+  Talk: [['lectures','Lectures'],['readings','Readings'],['podcasts','Podcasts'],['interviews','Interviews'],['spirituality','Spirituality'],['secular','Secular'],['science','Science'],['newage','New age'],['religion','Religion']],
+  Yoga: [['hathayoga','Hatha'],['vinyasayoga','Vinyasa'],['restorativeyoga','Restorative'],['yinyoga','Yin'],['iyengaryoga','Iyengar'],['poweryoga','Power'],['kundaliniyoga','Kundalini'],['ashtanga','Ashtanga'],['pranayama','Pranayama'],['qigong','Qigong'],['pilates','Pilates']],
+  Meditation: [['mindfulness','Mindfulness'],['visualization','Visualisation'],['breathwork','Breathwork'],['concentration','Concentration'],['gentlerepetition','Mantra & repetition'],['selfobservation','Self-observation'],['sleep','Sleep'],['stressanxiety','Stress & anxiety']],
+  Music: [['soundhealing','Sound healing'],['instrumentalmusic','Instrumental'],['chantingmantras','Chanting & mantras'],['drumming','Drumming'],['binauralbeats','Binaural beats'],['ambientmusic','Ambient'],['naturesounds','Nature sounds']],
+};
 let sub = (P.get('sub') || 'all').toLowerCase();
-const inSub = e => filter !== 'Talk' || sub === 'all' || (e.g || []).includes(sub);
-const inFilter = e => filter === 'ALL' || ((TAGS[filter] ? TAGS[filter].test(e.ti + ' ' + e.d) : label(e.k) === filter) && inSub(e));
+const inSub = e => !SUBS[filter] || sub === 'all' || (e.g || []).includes(sub);
+const hasTag = (e, t) => TAGS[t].test(e.ti + ' ' + e.d) || (t === 'Pilates' && (e.g || []).includes('pilates'));
+const inFilter = e => filter === 'ALL' || ((TAGS[filter] ? hasTag(e, filter) : label(e.k) === filter) && inSub(e));
 const FROM_URL = {yoga:'Yoga', meditation:'Meditation', music:'Music', talk:'Talk', talks:'Talk', other:'Other', taichi:'Tai Chi', 'tai-chi':'Tai Chi', pilates:'Pilates'};
 let filter = FROM_URL[(P.get('type') || location.hash.slice(1)).toLowerCase()] || 'ALL';
 let when = 'any', q = P.get('q') || '', lang = (P.get('lang') || 'all').toLowerCase();
@@ -254,7 +260,7 @@ function render(){
   const evs = DATA.events.filter(e => keep(e) && (!teacher || e.u === teacher));
   const ctr = document.getElementById('controls'); ctr.textContent = '';
   const r1 = $('div', 'row'), r2 = $('div', 'row');
-  const counts = {}; evs.forEach(e => { const l = label(e.k); counts[l] = (counts[l] || 0) + 1; for (const t in TAGS) if (TAGS[t].test(e.ti + ' ' + e.d)) counts[t] = (counts[t] || 0) + 1; });
+  const counts = {}; evs.forEach(e => { const l = label(e.k); counts[l] = (counts[l] || 0) + 1; for (const t in TAGS) if (hasTag(e, t)) counts[t] = (counts[t] || 0) + 1; });
   ['ALL', 'Meditation', 'Yoga', 'Music', 'Talk', 'Other', ...Object.keys(TAGS)].filter(k => k === 'ALL' || counts[k] || TAGS[k]).forEach(k => {
     const b = $('button', 'chip' + (filter === k ? ' on' : ''), k === 'ALL' ? 'All' : k);
     b.append($('span', 'c', String(k === 'ALL' ? evs.length : counts[k] || 0)));
@@ -281,15 +287,15 @@ function render(){
     });
   }
   ctr.append(r1);
-  if (filter === 'Talk') {
+  if (SUBS[filter]) {
     const rs = $('div', 'row'), sc = {};
-    evs.filter(e => label(e.k) === 'Talk').forEach(e => (e.g || []).forEach(g => { sc[g] = (sc[g] || 0) + 1; }));
-    const shown = SUBS.filter(([k]) => sc[k]);
+    evs.filter(e => label(e.k) === filter).forEach(e => (e.g || []).forEach(g => { sc[g] = (sc[g] || 0) + 1; }));
+    const shown = SUBS[filter].filter(([k]) => sc[k]);
     if (shown.length) {
-      [['all', 'All talks'], ...shown].forEach(([k, t]) => {
+      [['all', 'All ' + {Talk: 'talks', Yoga: 'yoga', Meditation: 'meditations', Music: 'music'}[filter]], ...shown].forEach(([k, t]) => {
         const b = $('button', 'chip small' + (sub === k ? ' on' : ''), t);
         if (k !== 'all') b.append($('span', 'c', String(sc[k])));
-        b.onclick = () => { sub = k; if (!teacher) { try { history.replaceState(null, '', '?type=talk' + (k === 'all' ? '' : '&sub=' + k)); } catch (e) {} } render(); };
+        b.onclick = () => { sub = k; if (!teacher) { try { history.replaceState(null, '', '?type=' + filter.toLowerCase() + (k === 'all' ? '' : '&sub=' + k)); } catch (e) {} } render(); };
         rs.append(b);
       });
       ctr.append(rs);
