@@ -95,7 +95,7 @@ const label = k => TYPES[k] || 'Other';
 const overrun = (e, now) => !!e.L && e.e <= DATA.updated && now >= e.e && now < Math.min(DATA.updated + 18e5, e.e + 2 * 36e5);
 // Live check: the address of the Cloudflare relay in relay/ (see relay/README.md). Empty turns it off,
 // and the page goes by the schedule alone.
-const LIVE_API = '';
+const LIVE_API = 'https://insight-timer-lives.llwydham.workers.dev';
 let LIVE = null;                 // last good answer from the relay: {t: when we got it, live: {event id: start}}
 const seenLive = new Set();      // sessions the relay has shown as live during this visit
 async function checkLive(){
