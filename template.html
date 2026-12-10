@@ -84,8 +84,10 @@ const DATA = /*__DATA__*/null;
 const TYPES = {YOGA:'Yoga',GUIDED:'Meditation',MUSIC:'Music',TALK:'Talk'};
 const TYPE_FILE = {Yoga:'yoga',Meditation:'meditation',Music:'music',Talk:'talk'};
 const label = k => TYPES[k] || 'Other';
-// Still live at the last update but past its scheduled end (teachers often run over).
-const overrun = (e, now) => !!e.L && now >= e.e && now < e.e + 2 * 36e5;
+// Already running over at the last update (live, past its scheduled end). The list only updates
+// every hour or two, so trust that for 30 minutes after the update, and never past 2 hours over.
+// A session that was live at the update but hadn't reached its end yet drops off at its end time.
+const overrun = (e, now) => !!e.L && e.e <= DATA.updated && now >= e.e && now < Math.min(DATA.updated + 18e5, e.e + 2 * 36e5);
 const P = new URLSearchParams(location.search);
 const FROM_URL = {yoga:'Yoga', meditation:'Meditation', music:'Music', talk:'Talk', talks:'Talk', other:'Other'};
 let filter = FROM_URL[(P.get('type') || location.hash.slice(1)).toLowerCase()] || 'ALL';
