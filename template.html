@@ -124,7 +124,10 @@ function status(e, now){
   return (e.L || seenLive.has(e.id) || now > e.s + 15 * 6e4) ? 'ended' : 'soon';
 }
 const P = new URLSearchParams(location.search);
-const FROM_URL = {yoga:'Yoga', meditation:'Meditation', music:'Music', talk:'Talk', talks:'Talk', other:'Other'};
+// Insight Timer has no Tai Chi or Pilates category, so these match words in the title or description.
+const TAGS = {'Tai Chi': /\b(tai[ -]?chi|taiji|t'ai chi)\b/i, 'Pilates': /\bpilates\b/i};
+const inFilter = e => filter === 'ALL' || (TAGS[filter] ? TAGS[filter].test(e.ti + ' ' + e.d) : label(e.k) === filter);
+const FROM_URL = {yoga:'Yoga', meditation:'Meditation', music:'Music', talk:'Talk', talks:'Talk', other:'Other', taichi:'Tai Chi', 'tai-chi':'Tai Chi', pilates:'Pilates'};
 let filter = FROM_URL[(P.get('type') || location.hash.slice(1)).toLowerCase()] || 'ALL';
 let when = 'any', q = P.get('q') || '', lang = (P.get('lang') || 'all').toLowerCase();
 const LANGS = DATA.langs || {};
@@ -247,11 +250,11 @@ function render(){
   const evs = DATA.events.filter(e => keep(e) && (!teacher || e.u === teacher));
   const ctr = document.getElementById('controls'); ctr.textContent = '';
   const r1 = $('div', 'row'), r2 = $('div', 'row');
-  const counts = {}; evs.forEach(e => { const l = label(e.k); counts[l] = (counts[l] || 0) + 1; });
-  ['ALL', 'Meditation', 'Yoga', 'Music', 'Talk', 'Other'].filter(k => k === 'ALL' || counts[k]).forEach(k => {
+  const counts = {}; evs.forEach(e => { const l = label(e.k); counts[l] = (counts[l] || 0) + 1; for (const t in TAGS) if (TAGS[t].test(e.ti + ' ' + e.d)) counts[t] = (counts[t] || 0) + 1; });
+  ['ALL', 'Meditation', 'Yoga', 'Music', 'Talk', 'Other', ...Object.keys(TAGS)].filter(k => k === 'ALL' || counts[k] || TAGS[k]).forEach(k => {
     const b = $('button', 'chip' + (filter === k ? ' on' : ''), k === 'ALL' ? 'All' : k);
-    b.append($('span', 'c', String(k === 'ALL' ? evs.length : counts[k])));
-    b.onclick = () => { filter = k; if (!teacher) { try { history.replaceState(null, '', k === 'ALL' ? location.pathname : '?type=' + k.toLowerCase()); } catch (e) {} } renderPanel(); render(); };
+    b.append($('span', 'c', String(k === 'ALL' ? evs.length : counts[k] || 0)));
+    b.onclick = () => { filter = k; if (!teacher) { try { history.replaceState(null, '', k === 'ALL' ? location.pathname : '?type=' + k.toLowerCase().replace(/ /g, '')); } catch (e) {} } renderPanel(); render(); };
     r1.append(b);
   });
   const s = $('input'); s.type = 'search'; s.placeholder = 'Search title or teacher…'; s.value = q;
@@ -279,7 +282,7 @@ function render(){
   function draw(){
     const out = document.getElementById('out'); out.textContent = '';
     const ql = q.trim().toLowerCase();
-    const list = evs.filter(e => (filter === 'ALL' || label(e.k) === filter) && (lang === 'all' || langOf(e) === lang) && inWhen(e, now) && (!ql || (e.ti + ' ' + e.w).toLowerCase().includes(ql)));
+    const list = evs.filter(e => inFilter(e) && (lang === 'all' || langOf(e) === lang) && inWhen(e, now) && (!ql || (e.ti + ' ' + e.w).toLowerCase().includes(ql)));
     const isNow = e => e.s <= now || status(e, now) === 'live';
     const order = {live: 0, '': 0, soon: 1, ended: 2};
     const liveNow = list.filter(isNow).sort((a, b) => order[status(a, now)] - order[status(b, now)]), later = list.filter(e => !isNow(e));
