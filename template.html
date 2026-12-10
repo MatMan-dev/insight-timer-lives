@@ -48,6 +48,7 @@ h2 .dot{width:9px;height:9px;border-radius:50%;background:var(--live);animation:
 .pic img.av{width:46%;height:auto;aspect-ratio:1;border-radius:50%;margin:12% auto 0;object-position:center}
 .badge{position:absolute;top:10px;left:10px;background:rgba(255,255,255,.95);border-radius:8px;padding:3px 9px;font-weight:700;font-size:13px}
 .badge.live{background:var(--live);color:#fff}
+.badge .end{font-weight:600;opacity:.85}
 .badge.ended{background:#5f5a55;color:#fff}
 .card.ended{opacity:.6}
 .card.ended .pic img{filter:grayscale(1)}
@@ -157,8 +158,12 @@ function card(ev, live, st){
   img.addEventListener('error', () => { if (avatar && img.src !== avatar) { img.className = 'av'; img.src = avatar; } else img.remove(); });
   if (ev.im) img.src = ev.im; else if (avatar) { img.className = 'av'; img.src = avatar; }
   if (img.src) pic.append(img);
+  const overNow = live && st !== 'ended' && Date.now() >= ev.e;
   const badge = st === 'ended' ? ['badge ended', 'Ended'] : st === 'soon' ? ['badge', 'Starting…'] : live ? ['badge live', '● LIVE'] : ['badge', fmtTime(ev.s)];
-  pic.append($('span', badge[0], badge[1]), $('span', 'type', label(ev.k) + (ev.lg ? ' · ' + (LANGS[ev.lg] || ev.lg) : '')));
+  const b = $('span', badge[0], badge[1]);
+  // The teacher's scheduled end time, right on the picture so it's the first thing people see.
+  if (st !== 'ended') b.append($('span', 'end', overNow ? ' · running over' : (live ? ' · until ' : ' – ') + fmtTime(ev.e)));
+  pic.append(b, $('span', 'type', label(ev.k) + (ev.lg ? ' · ' + (LANGS[ev.lg] || ev.lg) : '')));
   const body = $('div', 'body');
   body.append($('div', 'title', ev.ti));
   if (ev.d) body.append($('div', 'desc', ev.d));
