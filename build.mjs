@@ -57,10 +57,12 @@ for (const l of EXTRA_LANGS) {
 
 const seen = new Set();
 const all = [];
+const fullDesc = {};   // full descriptions, loaded by the page only when someone opens one
 for (const x of raw) {
   const e = x?.item_summary?.event_summary;
   if (!e || !UUID.test(e.id || '')) continue;
   const owner = e.owner || {};
+  if (!fullDesc[e.id]) fullDesc[e.id] = String(e.description || '').replace(/\r\n?/g, '\n').replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, 5000);
   const still = typeof e.video_trailer_first_frame === 'string' && e.video_trailer_first_frame.startsWith('https://events.insighttimer.com/') ? e.video_trailer_first_frame : '';
   for (const o of (e._next_occurrences || [])) {
     const s = o?.start_date?.epoch, end = o?.end_date?.epoch;
@@ -123,6 +125,8 @@ for (const e of events) writeFileSync(out(`e/${e.id}-${e.s}.ics`), calendar(e.ti
 
 const data = JSON.stringify({ updated: now, events, teachers: sortedTeachers, langs: langNames }).replace(/</g, '\\u003c');
 const template = readFileSync(new URL('./template.html', import.meta.url), 'utf8');
+const pageIds = new Set(events.map(e => e.id));
+writeFileSync(out('desc.json'), JSON.stringify(Object.fromEntries(Object.entries(fullDesc).filter(([id, d]) => d && pageIds.has(id)))));
 writeFileSync(out('index.html'), template.replace('/*__DATA__*/null', () => data));
 // Changes once a day, so the daily commit keeps GitHub from pausing the schedule.
 writeFileSync(out('last-updated.txt'), new Date(now).toISOString().slice(0, 10) + '\n');

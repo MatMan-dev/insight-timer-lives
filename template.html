@@ -65,6 +65,9 @@ h2 .dot{width:9px;height:9px;border-radius:50%;background:var(--live);animation:
 .remind{font-size:12.5px;color:var(--accent)}
 .remind a{color:var(--accent);font-weight:600}
 .empty{color:var(--muted);padding:30px 0}
+.unoff{display:inline-block;margin-top:8px;background:#efeae3;border-radius:8px;padding:4px 10px;font-size:13px;color:var(--muted)}
+.more{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;text-align:left}
+.full{font-size:13px;white-space:pre-line;overflow-wrap:anywhere;border-top:1px solid var(--line);padding-top:6px}
 footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
 @media (max-width:520px){.type{top:auto;bottom:8px;right:8px;font-size:10px}.badge{font-size:12px;top:8px;left:8px}.grid{grid-template-columns:1fr 1fr;gap:10px}.desc{display:none}.body{padding:10px 10px 4px}.foot{padding:4px 10px 10px}.title{font-size:14px}input[type=search]{margin-left:0;flex:1 1 100%}}
 </style>
@@ -74,6 +77,7 @@ footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid va
 <header>
   <h1 id="h1">Every Insight Timer live session</h1>
   <p>All upcoming lives in one place, not just the featured ones. Tap a session to open it on Insight Timer. Times are in your time zone (<span id="tz"></span>).</p>
+  <p class="unoff">Unofficial list. Not affiliated with or endorsed by Insight Timer.</p>
 </header>
 <div id="stale"></div>
 <div id="panel"></div>
@@ -148,6 +152,26 @@ function inWhen(e, now){
   if (when === 'morning') { const a = new Date(t).setHours(24+5,0,0,0), b = new Date(t).setHours(24+12,0,0,0); return e.s >= a && e.s < b; }
   return true;
 }
+// Full descriptions live in desc.json, fetched the first time someone opens one.
+let DESC = null, descP = null;
+const loadDesc = () => descP || (descP = fetch('desc.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(j => (DESC = j && typeof j === 'object' ? j : {})));
+const openDesc = new Set();   // cards whose description is open, so the every-minute refresh keeps them open
+function descToggle(ev, foot){
+  const key = ev.id + '-' + ev.s;
+  const btn = $('button', 'more', 'Full description ▾');
+  const box = $('div', 'full'); box.hidden = true;
+  const show = open => {
+    box.hidden = !open; btn.textContent = open ? 'Hide description ▴' : 'Full description ▾';
+    if (open) box.textContent = (DESC && DESC[ev.id]) || ev.d;
+  };
+  btn.onclick = async () => {
+    const open = box.hidden;
+    if (open) { openDesc.add(key); if (!DESC) { btn.textContent = 'Loading…'; await loadDesc(); } } else openDesc.delete(key);
+    show(open);
+  };
+  foot.append(btn, box);
+  if (openDesc.has(key)) show(true);
+}
 function card(ev, live, st){
   const c = $('div', 'card' + (st === 'ended' ? ' ended' : ''));
   const url = 'https://insighttimer.com/events/' + ev.id;
@@ -177,6 +201,7 @@ function card(ev, live, st){
   const bits = [st === 'ended' ? 'Was due to end ' + fmtTime(ev.e) : st === 'soon' ? 'Due to start ' + fmtTime(ev.s) : live ? (Date.now() >= ev.e ? (st === 'live' ? 'Running over · still live' : 'Running over · still live at ' + fmtTime(DATA.updated)) : 'Ends ' + fmtTime(ev.e)) : (mins >= 60 ? (mins / 60).toFixed(mins % 60 ? 1 : 0) + ' hr' : mins + ' min')];
   if (ev.n) bits.push(ev.n.toLocaleString() + ' attending');
   foot.append(who, $('div', 'meta', bits.join(' · ')));
+  if (ev.d) descToggle(ev, foot);
   if (!live) {
     const r = $('div', 'remind', '🔔 Remind me: ');
     const g = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(ev.ti + (ev.w ? ' – ' + ev.w : '')) +
