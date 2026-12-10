@@ -42,7 +42,7 @@ h2 .dot{width:9px;height:9px;border-radius:50%;background:var(--live);animation:
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
 .card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:box-shadow .15s}
 .card:hover{box-shadow:0 8px 22px rgba(0,0,0,.08)}
-.card .main{text-decoration:none;display:flex;flex-direction:column;flex:1}
+.card .main{text-decoration:none;display:flex;flex-direction:column}
 .pic{position:relative;aspect-ratio:4/3;background:linear-gradient(135deg,#dfe8e3,#efe6da);overflow:hidden}
 .pic img{width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block}
 .pic img.av{width:46%;height:auto;aspect-ratio:1;border-radius:50%;margin:12% auto 0;object-position:center}
@@ -57,7 +57,7 @@ h2 .dot{width:9px;height:9px;border-radius:50%;background:var(--live);animation:
 .body{padding:12px 14px 6px;display:flex;flex-direction:column;gap:8px}
 .title{font-weight:650;font-size:15.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .desc{color:var(--muted);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.foot{padding:4px 14px 12px;display:flex;flex-direction:column;gap:6px}
+.foot{margin-top:auto;padding:4px 14px 12px;display:flex;flex-direction:column;gap:6px}
 .who{display:flex;align-items:center;gap:8px;font-size:13.5px;text-decoration:none}
 .who:hover span{text-decoration:underline}
 .who img{width:24px;height:24px;border-radius:50%;object-fit:cover;background:var(--line)}
@@ -67,10 +67,10 @@ h2 .dot{width:9px;height:9px;border-radius:50%;background:var(--live);animation:
 .empty{color:var(--muted);padding:30px 0}
 .unoff{display:inline-block;margin-top:8px;background:#efeae3;border-radius:8px;padding:4px 10px;font-size:13px;color:var(--muted)}
 .more{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;text-align:left}
-.full{font-size:13px;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere}
-.desc[hidden]{display:none}
+.dw{padding:0 14px 6px;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.desc.open{display:block;-webkit-line-clamp:unset;overflow:visible;white-space:pre-line;overflow-wrap:anywhere}
 footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
-@media (max-width:520px){.type{top:auto;bottom:8px;right:8px;font-size:10px}.badge{font-size:12px;top:8px;left:8px}.grid{grid-template-columns:1fr 1fr;gap:10px}.desc{display:none}.body{padding:10px 10px 4px}.foot{padding:4px 10px 10px}.title{font-size:14px}input[type=search]{margin-left:0;flex:1 1 100%}}
+@media (max-width:520px){.type{top:auto;bottom:8px;right:8px;font-size:10px}.badge{font-size:12px;top:8px;left:8px}.grid{grid-template-columns:1fr 1fr;gap:10px}.desc{display:none}.desc.open{display:block}.dw{padding:0 10px 4px}.body{padding:10px 10px 4px}.foot{padding:4px 10px 10px}.title{font-size:14px}input[type=search]{margin-left:0;flex:1 1 100%}}
 </style>
 </head>
 <body>
@@ -157,22 +157,27 @@ function inWhen(e, now){
 let DESC = null, descP = null;
 const loadDesc = () => descP || (descP = fetch('desc.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(j => (DESC = j && typeof j === 'object' ? j : {})));
 const openDesc = new Set();   // cards whose description is open, so the every-minute refresh keeps them open
-function descToggle(ev, foot, preview){
+// The description sits under the title, outside the card's link: the preview, then "Read more",
+// which opens the full text in the same spot.
+function descBlock(ev){
   const key = ev.id + '-' + ev.s;
+  const wrap = $('div', 'dw');
+  const text = $('div', 'desc', ev.d);
   const btn = $('button', 'more', 'Read more ▾');
-  const box = $('div', 'full'); box.hidden = true;
-  const show = open => {
-    // The full text takes the short preview's place, so nothing is shown twice.
-    box.hidden = !open; if (preview) preview.hidden = open; btn.textContent = open ? 'Show less ▴' : 'Read more ▾';
-    if (open) box.textContent = (DESC && DESC[ev.id]) || ev.d;
+  let open = false;
+  const show = o => {
+    open = o;
+    text.textContent = o ? ((DESC && DESC[ev.id]) || ev.d) : ev.d;
+    text.classList.toggle('open', o);
+    btn.textContent = o ? 'Show less ▴' : 'Read more ▾';
   };
   btn.onclick = async () => {
-    const open = box.hidden;
-    if (open) { openDesc.add(key); if (!DESC) { btn.textContent = 'Loading…'; await loadDesc(); } } else openDesc.delete(key);
-    show(open);
+    if (!open) { openDesc.add(key); if (!DESC) { btn.textContent = 'Loading…'; await loadDesc(); } show(true); }
+    else { openDesc.delete(key); show(false); }
   };
-  foot.append(btn, box);
+  wrap.append(text, btn);
   if (openDesc.has(key)) show(true);
+  return wrap;
 }
 function card(ev, live, st){
   const c = $('div', 'card' + (st === 'ended' ? ' ended' : ''));
@@ -192,8 +197,6 @@ function card(ev, live, st){
   pic.append(b, $('span', 'type', label(ev.k) + (ev.lg ? ' · ' + (LANGS[ev.lg] || ev.lg) : '')));
   const body = $('div', 'body');
   body.append($('div', 'title', ev.ti));
-  const preview = ev.d ? $('div', 'desc', ev.d) : null;
-  if (preview) body.append(preview);
   a.append(pic, body);
   const foot = $('div', 'foot');
   const who = ev.u ? link('who', '?teacher=' + encodeURIComponent(ev.u)) : $('div', 'who');
@@ -204,7 +207,6 @@ function card(ev, live, st){
   const bits = [st === 'ended' ? 'Was due to end ' + fmtTime(ev.e) : st === 'soon' ? 'Due to start ' + fmtTime(ev.s) : live ? (Date.now() >= ev.e ? (st === 'live' ? 'Running over · still live' : 'Running over · still live at ' + fmtTime(DATA.updated)) : 'Ends ' + fmtTime(ev.e)) : (mins >= 60 ? (mins / 60).toFixed(mins % 60 ? 1 : 0) + ' hr' : mins + ' min')];
   if (ev.n) bits.push(ev.n.toLocaleString() + ' attending');
   foot.append(who, $('div', 'meta', bits.join(' · ')));
-  if (ev.d) descToggle(ev, foot, preview);
   if (!live) {
     const r = $('div', 'remind', '🔔 Remind me: ');
     const g = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(ev.ti + (ev.w ? ' – ' + ev.w : '')) +
@@ -212,7 +214,9 @@ function card(ev, live, st){
     r.append(link('', url, 'Insight Timer app', true), document.createTextNode(' · '), link('', 'e/' + ev.id + '-' + ev.s + '.ics', 'Apple/Outlook'), document.createTextNode(' · '), link('', g, 'Google', true));
     foot.append(r);
   }
-  c.append(a, foot);
+  c.append(a);
+  if (ev.d) c.append(descBlock(ev));
+  c.append(foot);
   return c;
 }
 function subscribeButtons(f){
