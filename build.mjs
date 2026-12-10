@@ -16,6 +16,13 @@ const SAFE_USER = /^[A-Za-z0-9._-]{1,80}$/;
 const TYPE_FILES = { YOGA: 'yoga', GUIDED: 'meditation', MUSIC: 'music', TALK: 'talk' };
 const TYPE_NAMES = { yoga: 'yoga classes', meditation: 'meditations', music: 'music sessions', talk: 'talks' };
 const SITE = 'https://matman-dev.github.io/insight-timer-lives/';
+// Insight Timer's own labels for talks: the format (from its hashtags) and its topic flags.
+const TALK_FORMATS = ['lectures', 'readings', 'podcasts', 'interviews'];
+const TALK_TOPICS = { is_spirituality: 'spirituality', is_secular: 'secular', is_science: 'science', is_newage: 'newage', is_religion: 'religion' };
+const talkLabels = e => [
+  ...TALK_FORMATS.filter(t => Array.isArray(e.hashtags) && e.hashtags.includes(t)),
+  ...Object.entries(TALK_TOPICS).filter(([k]) => e[k] === true).map(([, v]) => v),
+];
 const out = p => new URL('./docs/' + p, import.meta.url);
 
 async function getPage(offset, lang = 'en') {
@@ -83,6 +90,7 @@ for (const x of raw) {
       a: owner.has_avatar && SAFE_ID.test(owner.id || '') ? owner.id : '',
       im: still,
       L: liveNow ? 1 : 0,
+      g: String(((o.broadcast_summary || {}).content_types || [])[0] || '').toUpperCase() === 'TALK' ? talkLabels(e) : undefined,
       lg: (e.lang?.iso_639_1 && e.lang.iso_639_1 !== 'en') ? String(e.lang.iso_639_1).slice(0, 5) : '',
     });
   }
