@@ -1,0 +1,5 @@
+# Lets Cloudflare build this Worker straight from the GitHub repo (root directory: relay).
+name = "insight-timer-live"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
