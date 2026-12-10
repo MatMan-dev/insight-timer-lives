@@ -48,6 +48,10 @@ h2 .dot{width:9px;height:9px;border-radius:50%;background:var(--live);animation:
 .pic img.av{width:46%;height:auto;aspect-ratio:1;border-radius:50%;margin:12% auto 0;object-position:center}
 .badge{position:absolute;top:10px;left:10px;background:rgba(255,255,255,.95);border-radius:8px;padding:3px 9px;font-weight:700;font-size:13px}
 .badge.live{background:var(--live);color:#fff}
+.badge.ended{background:#5f5a55;color:#fff}
+.card.ended{opacity:.6}
+.card.ended .pic img{filter:grayscale(1)}
+.checked{font-size:13px;font-weight:400;color:var(--muted)}
 .type{position:absolute;top:10px;right:10px;background:rgba(29,27,25,.75);color:#fff;border-radius:8px;padding:3px 8px;font-size:11px;letter-spacing:.04em;text-transform:uppercase}
 .body{padding:12px 14px 6px;display:flex;flex-direction:column;gap:8px}
 .title{font-weight:650;font-size:15.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -88,6 +92,31 @@ const label = k => TYPES[k] || 'Other';
 // every hour or two, so trust that for 30 minutes after the update, and never past 2 hours over.
 // A session that was live at the update but hadn't reached its end yet drops off at its end time.
 const overrun = (e, now) => !!e.L && e.e <= DATA.updated && now >= e.e && now < Math.min(DATA.updated + 18e5, e.e + 2 * 36e5);
+// Live check: the address of the Cloudflare relay in relay/ (see relay/README.md). Empty turns it off,
+// and the page goes by the schedule alone.
+const LIVE_API = '';
+let LIVE = null;                 // last good answer from the relay: {t: when we got it, live: {event id: start}}
+const seenLive = new Set();      // sessions the relay has shown as live during this visit
+async function checkLive(){
+  if (!LIVE_API) return;
+  try {
+    const r = await fetch(LIVE_API, {cache: 'no-store'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    if (!j || typeof j.live !== 'object') throw new Error('bad answer');
+    LIVE = {t: Date.now(), live: j.live};
+    Object.keys(j.live).forEach(id => seenLive.add(id));
+  } catch (e) { /* keep the last answer; it stops counting after 3 minutes */ }
+}
+// 'live', 'ended' or 'soon' (start time passed, teacher not on yet) from the live check,
+// or '' when there's no recent check (or the session hasn't started), so go by the schedule.
+function status(e, now){
+  if (!LIVE || now - LIVE.t > 18e4) return '';
+  const st = LIVE.live[e.id];
+  if (st && Math.abs(st - e.s) < 6 * 36e5) return 'live';
+  if (e.s > now) return '';
+  return (e.L || seenLive.has(e.id) || now > e.s + 15 * 6e4) ? 'ended' : 'soon';
+}
 const P = new URLSearchParams(location.search);
 const FROM_URL = {yoga:'Yoga', meditation:'Meditation', music:'Music', talk:'Talk', talks:'Talk', other:'Other'};
 let filter = FROM_URL[(P.get('type') || location.hash.slice(1)).toLowerCase()] || 'ALL';
@@ -118,8 +147,8 @@ function inWhen(e, now){
   if (when === 'morning') { const a = new Date(t).setHours(24+5,0,0,0), b = new Date(t).setHours(24+12,0,0,0); return e.s >= a && e.s < b; }
   return true;
 }
-function card(ev, live){
-  const c = $('div', 'card');
+function card(ev, live, st){
+  const c = $('div', 'card' + (st === 'ended' ? ' ended' : ''));
   const url = 'https://insighttimer.com/events/' + ev.id;
   const a = link('main', url, null, true);
   const pic = $('div', 'pic');
@@ -128,7 +157,8 @@ function card(ev, live){
   img.addEventListener('error', () => { if (avatar && img.src !== avatar) { img.className = 'av'; img.src = avatar; } else img.remove(); });
   if (ev.im) img.src = ev.im; else if (avatar) { img.className = 'av'; img.src = avatar; }
   if (img.src) pic.append(img);
-  pic.append($('span', 'badge' + (live ? ' live' : ''), live ? '● LIVE' : fmtTime(ev.s)), $('span', 'type', label(ev.k) + (ev.lg ? ' · ' + (LANGS[ev.lg] || ev.lg) : '')));
+  const badge = st === 'ended' ? ['badge ended', 'Ended'] : st === 'soon' ? ['badge', 'Starting…'] : live ? ['badge live', '● LIVE'] : ['badge', fmtTime(ev.s)];
+  pic.append($('span', badge[0], badge[1]), $('span', 'type', label(ev.k) + (ev.lg ? ' · ' + (LANGS[ev.lg] || ev.lg) : '')));
   const body = $('div', 'body');
   body.append($('div', 'title', ev.ti));
   if (ev.d) body.append($('div', 'desc', ev.d));
@@ -139,7 +169,7 @@ function card(ev, live){
   if (avatar) { const ai = new Image(); ai.loading = 'lazy'; ai.alt = ''; ai.src = avatar; ai.addEventListener('error', () => ai.remove()); who.append(ai); }
   who.append($('span', '', ev.w));
   const mins = Math.round((ev.e - ev.s) / 6e4);
-  const bits = [live ? (Date.now() >= ev.e ? 'Running over · still live at ' + fmtTime(DATA.updated) : 'Ends ' + fmtTime(ev.e)) : (mins >= 60 ? (mins / 60).toFixed(mins % 60 ? 1 : 0) + ' hr' : mins + ' min')];
+  const bits = [st === 'ended' ? 'Was due to end ' + fmtTime(ev.e) : st === 'soon' ? 'Due to start ' + fmtTime(ev.s) : live ? (Date.now() >= ev.e ? (st === 'live' ? 'Running over · still live' : 'Running over · still live at ' + fmtTime(DATA.updated)) : 'Ends ' + fmtTime(ev.e)) : (mins >= 60 ? (mins / 60).toFixed(mins % 60 ? 1 : 0) + ' hr' : mins + ' min')];
   if (ev.n) bits.push(ev.n.toLocaleString() + ' attending');
   foot.append(who, $('div', 'meta', bits.join(' · ')));
   if (!live) {
@@ -176,7 +206,8 @@ function renderPanel(){
 }
 function render(){
   const now = Date.now();
-  const evs = DATA.events.filter(e => (e.e > now || overrun(e, now)) && (!teacher || e.u === teacher));
+  const keep = e => { const st = status(e, now); return st === 'live' ? now < e.e + 4 * 36e5 : st ? e.e > now : (e.e > now || overrun(e, now)); };
+  const evs = DATA.events.filter(e => keep(e) && (!teacher || e.u === teacher));
   const ctr = document.getElementById('controls'); ctr.textContent = '';
   const r1 = $('div', 'row'), r2 = $('div', 'row');
   const counts = {}; evs.forEach(e => { const l = label(e.k); counts[l] = (counts[l] || 0) + 1; });
@@ -212,10 +243,13 @@ function render(){
     const out = document.getElementById('out'); out.textContent = '';
     const ql = q.trim().toLowerCase();
     const list = evs.filter(e => (filter === 'ALL' || label(e.k) === filter) && (lang === 'all' || langOf(e) === lang) && inWhen(e, now) && (!ql || (e.ti + ' ' + e.w).toLowerCase().includes(ql)));
-    const liveNow = list.filter(e => e.s <= now), later = list.filter(e => e.s > now);
+    const isNow = e => e.s <= now || status(e, now) === 'live';
+    const order = {live: 0, '': 0, soon: 1, ended: 2};
+    const liveNow = list.filter(isNow).sort((a, b) => order[status(a, now)] - order[status(b, now)]), later = list.filter(e => !isNow(e));
     if (liveNow.length) {
       const h = $('h2', 'day live'); h.append($('span', 'dot'), document.createTextNode('Live now'));
-      const g = $('div', 'grid'); liveNow.forEach(e => g.append(card(e, true)));
+      if (LIVE && now - LIVE.t <= 18e4) h.append($('span', 'checked', 'checked ' + fmtTime(LIVE.t)));
+      const g = $('div', 'grid'); liveNow.forEach(e => g.append(card(e, true, status(e, now))));
       out.append(h, g);
     }
     let cur = null, g = null;
@@ -237,7 +271,9 @@ if (Date.now() - DATA.updated > 3 * 36e5) {
 }
 renderPanel();
 render();
-setInterval(() => { if (document.activeElement?.type !== 'search') render(); }, 60000);
+const tick = () => { if (document.activeElement?.type !== 'search') render(); };
+checkLive().then(() => { if (LIVE) tick(); });
+setInterval(() => checkLive().then(tick), 60000);
 </script>
 </body>
 </html>

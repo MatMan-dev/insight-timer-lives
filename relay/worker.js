@@ -1,0 +1,50 @@
+// Cloudflare Worker: tells the page which Insight Timer lives are on right now.
+// The page can't ask Insight Timer directly (the browser blocks it), so this relays the
+// same public feed the page is built from and returns only what's live.
+// Answers are cached for 60 seconds, so Insight Timer gets at most a few requests a minute
+// however many people have the page open.
+const LANGS = ['en', 'es', 'pt', 'de', 'fr', 'it', 'nl', 'ru', 'pl', 'sv', 'hi', 'ja', 'zh'];
+const FEED = l => `https://filtering.insighttimer-api.net/api/v1/events/filter?content_langs=${l}&device_lang=${l}&limit=200&occurrence_types=future,live&type=LIVE_STREAM&offset=0`;
+const ALLOWED = 'https://matman-dev.github.io';
+const UUID = /^[0-9a-f-]{8,64}$/i;
+
+export default {
+  async fetch(request, env, ctx) {
+    const cors = { 'access-control-allow-origin': ALLOWED, 'vary': 'origin' };
+    if (request.method === 'OPTIONS') return new Response(null, { headers: { ...cors, 'access-control-allow-methods': 'GET' } });
+    if (request.method !== 'GET') return new Response('Method not allowed', { status: 405, headers: cors });
+
+    const cache = caches.default;
+    const key = new Request(new URL('/live', request.url).toString());
+    const hit = await cache.match(key);
+    if (hit) return new Response(hit.body, { headers: { ...Object.fromEntries(hit.headers), ...cors } });
+
+    const live = {};
+    let enOk = false;
+    await Promise.all(LANGS.map(async l => {
+      try {
+        const r = await fetch(FEED(l), { headers: { accept: 'application/json' } });
+        if (!r.ok) return;
+        const j = await r.json();
+        if (!Array.isArray(j)) return;
+        if (l === 'en') enOk = true;
+        for (const x of j) {
+          const e = x?.item_summary?.event_summary;
+          if (!e || !UUID.test(e.id || '')) continue;
+          for (const o of (e._next_occurrences || [])) {
+            if (o?.has_started && !o?.has_ended && o?.start_date?.epoch) live[e.id] = o.start_date.epoch;
+          }
+        }
+      } catch (err) { /* one language failing shouldn't stop the rest */ }
+    }));
+    // Without English (most sessions) the answer would wrongly mark lives as ended, so the page
+    // falls back to its schedule instead.
+    if (!enOk) return new Response(JSON.stringify({ error: 'feed unavailable' }), { status: 502, headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
+
+    const res = new Response(JSON.stringify({ t: Date.now(), live }), {
+      headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=60' },
+    });
+    ctx.waitUntil(cache.put(key, res.clone()));
+    return new Response(res.body, { headers: { ...Object.fromEntries(res.headers), ...cors } });
+  },
+};
