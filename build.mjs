@@ -3,7 +3,7 @@
 // Runs on GitHub Actions every 30 minutes. No dependencies (Node 20+).
 import { writeFileSync, mkdirSync, readFileSync, existsSync, rmSync } from 'node:fs';
 
-const FEED = (lang, offset) => `https://filtering.insighttimer-api.net/api/v1/events/filter?content_langs=${lang}&device_lang=${lang}&limit=200&occurrence_types=future,live&type=LIVE_STREAM&offset=${offset}`;
+const FEED = (lang, offset, types = 'future,live') => `https://filtering.insighttimer-api.net/api/v1/events/filter?content_langs=${lang}&device_lang=${lang}&limit=200&occurrence_types=${types}&type=LIVE_STREAM&offset=${offset}`;
 // Other languages: one page each (about the next day and a half), to keep requests light.
 const EXTRA_LANGS = ['es', 'pt', 'de', 'fr', 'it', 'nl', 'ru', 'pl', 'sv', 'hi', 'ja', 'zh'];
 const PAGE_DAYS = 4;     // what the web page shows
@@ -24,18 +24,21 @@ const SUB_TAGS = new Set([
   'mindfulness', 'visualization', 'breathwork', 'concentration', 'gentlerepetition', 'selfobservation', 'sleep', 'stressanxiety',
   'soundhealing', 'instrumentalmusic', 'chantingmantras', 'drumming', 'binauralbeats', 'ambientmusic', 'naturesounds',
 ]);
-const TALK_TOPICS = { is_spirituality: 'spirituality', is_secular: 'secular', is_science: 'science', is_newage: 'newage', is_religion: 'religion' };
+// Topic for talks: Insight Timer used to send is_* flags; since Dec 2026 it sends them as tags instead.
+const TALK_TOPICS = [['is_spirituality', 'parentspirituality', 'spirituality'], ['is_secular', 'secular', 'secular'], ['is_science', 'parentscience', 'science'], ['is_newage', 'newage', 'newage'], ['is_religion', 'religion', 'religion']];
+const tagsOf = e => Array.isArray(e.tags) ? e.tags : Array.isArray(e.hashtags) ? e.hashtags : [];
 const subLabels = (e, kind) => {
-  const g = (Array.isArray(e.hashtags) ? e.hashtags : []).filter(t => typeof t === 'string' && SUB_TAGS.has(t));
-  if (kind === 'TALK') for (const [k, v] of Object.entries(TALK_TOPICS)) if (e[k] === true) g.push(v);
+  const tags = tagsOf(e);
+  const g = tags.filter(t => typeof t === 'string' && SUB_TAGS.has(t));
+  if (kind === 'TALK') for (const [flag, tag, v] of TALK_TOPICS) if ((e[flag] === true || tags.includes(tag)) && !g.includes(v)) g.push(v);
   return g.length ? g : undefined;
 };
 const out = p => new URL('./docs/' + p, import.meta.url);
 
-async function getPage(offset, lang = 'en') {
+async function getPage(offset, lang = 'en', types) {
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
-      const r = await fetch(FEED(lang, offset), { headers: { 'accept': 'application/json' } });
+      const r = await fetch(FEED(lang, offset, types), { headers: { 'accept': 'application/json' } });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const j = await r.json();
       if (!Array.isArray(j)) throw new Error('unexpected response');
@@ -69,6 +72,17 @@ for (const l of EXTRA_LANGS) {
   } catch (e) { console.error(`language ${l} skipped: ${e.message}`); }
 }
 
+// Which sessions are live right now. The feed stopped sending has_started/has_ended per session
+// in Dec 2026, so ask for live sessions only; that list includes teachers running over.
+const liveIds = new Set();
+for (const l of ['en', ...EXTRA_LANGS]) {
+  try {
+    for (const x of await getPage(0, l, 'live')) {
+      const e = x?.item_summary?.event_summary;
+      if (e && UUID.test(e.id || '')) { liveIds.add(e.id); raw.push(x); }
+    }
+  } catch (e) { console.error(`live list ${l} skipped: ${e.message}`); }
+}
 const seen = new Set();
 const all = [];
 const fullDesc = {};   // full descriptions, loaded by the page only when someone opens one
@@ -80,7 +94,7 @@ for (const x of raw) {
   const still = typeof e.video_trailer_first_frame === 'string' && e.video_trailer_first_frame.startsWith('https://events.insighttimer.com/') ? e.video_trailer_first_frame : '';
   for (const o of (e._next_occurrences || [])) {
     const s = o?.start_date?.epoch, end = o?.end_date?.epoch;
-    const liveNow = !!(o?.has_started && !o?.has_ended);
+    const liveNow = !!(o?.has_started && !o?.has_ended) || (liveIds.has(e.id) && s <= now + 15 * 60e3);
     if (!s || s > calHorizon || (end && end < now && !liveNow)) continue;
     const key = e.id + '-' + s;
     if (seen.has(key)) continue;

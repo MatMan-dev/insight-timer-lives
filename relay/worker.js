@@ -4,7 +4,7 @@
 // Answers are cached for 60 seconds, so Insight Timer gets at most a few requests a minute
 // however many people have the page open.
 const LANGS = ['en', 'es', 'pt', 'de', 'fr', 'it', 'nl', 'ru', 'pl', 'sv', 'hi', 'ja', 'zh'];
-const FEED = l => `https://filtering.insighttimer-api.net/api/v1/events/filter?content_langs=${l}&device_lang=${l}&limit=200&occurrence_types=future,live&type=LIVE_STREAM&offset=0`;
+const FEED = l => `https://filtering.insighttimer-api.net/api/v1/events/filter?content_langs=${l}&device_lang=${l}&limit=200&occurrence_types=live&type=LIVE_STREAM&offset=0`;
 const ALLOWED = 'https://matman-dev.github.io';
 const UUID = /^[0-9a-f-]{8,64}$/i;
 
@@ -31,9 +31,10 @@ export default {
         for (const x of j) {
           const e = x?.item_summary?.event_summary;
           if (!e || !UUID.test(e.id || '')) continue;
-          for (const o of (e._next_occurrences || [])) {
-            if (o?.has_started && !o?.has_ended && o?.start_date?.epoch) live[e.id] = o.start_date.epoch;
-          }
+          // The feed only lists live sessions here (it stopped marking has_started/has_ended in Dec 2026).
+          // The first occurrence is the one on now; skip anything not due within 15 minutes, just in case.
+          const s = (e._next_occurrences || [])[0]?.start_date?.epoch;
+          if (s && s <= Date.now() + 15 * 60e3) live[e.id] = s;
         }
       } catch (err) { /* one language failing shouldn't stop the rest */ }
     }));

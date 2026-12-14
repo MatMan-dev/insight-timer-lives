@@ -111,6 +111,10 @@ async function checkLive(){
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const j = await r.json();
     if (!j || typeof j.live !== 'object') throw new Error('bad answer');
+    // If the relay says nothing is live while several sessions are scheduled now, the feed has probably
+    // changed again: go by the schedule rather than mark them all Ended.
+    const now = Date.now();
+    if (!Object.keys(j.live).length && DATA.events.filter(e => e.s <= now && e.e > now).length >= 3) { LIVE = null; return; }
     LIVE = {t: Date.now(), live: j.live};
     Object.keys(j.live).forEach(id => seenLive.add(id));
   } catch (e) { /* keep the last answer; it stops counting after 3 minutes */ }
