@@ -3,3 +3,7 @@ name = "insight-timer-lives"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
+
+# Asks GitHub to rebuild the page every 30 minutes (see scheduled() in worker.js).
+[triggers]
+crons = ["7,37 * * * *"]

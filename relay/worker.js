@@ -8,7 +8,26 @@ const FEED = l => `https://filtering.insighttimer-api.net/api/v1/events/filter?c
 const ALLOWED = 'https://matman-dev.github.io';
 const UUID = /^[0-9a-f-]{8,64}$/i;
 
+// GitHub's own schedule for the page rebuild often runs hours late, so Cloudflare's cron
+// (set in wrangler.toml) asks GitHub to rebuild every 30 minutes. Needs a GH_TOKEN secret.
+const REBUILD = 'https://api.github.com/repos/MatMan-dev/insight-timer-lives/actions/workflows/update.yml/dispatches';
+
 export default {
+  async scheduled(event, env, ctx) {
+    if (!env.GH_TOKEN) return;
+    const r = await fetch(REBUILD, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${env.GH_TOKEN}`,
+        accept: 'application/vnd.github+json',
+        'user-agent': 'insight-timer-lives-worker',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ ref: 'main' }),
+    });
+    if (!r.ok) console.log('Rebuild request failed', r.status, await r.text());
+  },
+
   async fetch(request, env, ctx) {
     const cors = { 'access-control-allow-origin': ALLOWED, 'vary': 'origin' };
     if (request.method === 'OPTIONS') return new Response(null, { headers: { ...cors, 'access-control-allow-methods': 'GET' } });

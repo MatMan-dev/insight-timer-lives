@@ -13,3 +13,15 @@ It runs on Cloudflare's free plan and caches each answer for 60 seconds.
 4. Copy the Worker's address (like `https://insight-timer-lives.<you>.workers.dev`) and set `LIVE_API` near the top of the script in `template.html` to it.
 
 If the Worker is down or Insight Timer's feed fails, the page quietly goes back to the schedule.
+
+## Rebuilding the page on time
+
+GitHub's own schedule often runs the rebuild hours late. The Worker fixes that: every 30 minutes
+Cloudflare runs it on a timer, and it asks GitHub to rebuild the page. It needs a GitHub token:
+
+1. Make a fine-grained token at https://github.com/settings/personal-access-tokens/new with
+   access to only `insight-timer-lives` and the permission **Actions: Read and write**.
+2. In Cloudflare, open the Worker, go to **Settings → Variables and Secrets**, add a **Secret**
+   named `GH_TOKEN`, paste the token, and save.
+
+Without the secret the timer does nothing and the page relies on GitHub's schedule.
