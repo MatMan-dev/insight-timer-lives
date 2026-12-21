@@ -24,4 +24,4 @@ Cloudflare runs it on a timer, and it asks GitHub to rebuild the page. It needs 
 2. In Cloudflare, open the Worker, go to **Settings → Variables and Secrets**, add a **Secret**
    named `GH_TOKEN`, paste the token, and save.
 
-Without the secret the timer does nothing and the page relies on GitHub's schedule.
+Without the secret the timer does nothing, and the page only rebuilds when you run the "Update live list" workflow by hand or push a change to it, since GitHub's own schedule was removed.
