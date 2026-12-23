@@ -31,6 +31,27 @@ header p{margin:0;color:var(--muted)}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .chip .c{opacity:.6;margin-left:4px;font-size:12px}
 input[type=search]{margin-left:auto;min-width:200px;flex:0 1 260px;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;background:#fff}
+.menubtn{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:999px;padding:7px 16px;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer}
+.picked{background:#e4eeea;border-color:#b9d1c8;font-weight:600}
+.lang{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:4px 10px;font:inherit;font-size:13px;max-width:100%}
+.menu{position:fixed;inset:0 auto 0 0;margin:0;padding:0;border:0;width:min(330px,86vw);max-width:none;height:100%;max-height:none;background:#fff;color:var(--ink);box-shadow:0 0 40px rgba(0,0,0,.25);overflow-y:auto;overscroll-behavior:contain}
+.menu::backdrop{background:rgba(29,27,25,.45)}
+.menu[open]{animation:slide .18s ease-out}
+@keyframes slide{from{transform:translateX(-100%)}}
+@media (prefers-reduced-motion:reduce){.menu[open]{animation:none}}
+.menuhead{position:sticky;top:0;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 10px 10px 20px;border-bottom:1px solid var(--line)}
+.menuhead h2{margin:0;font-size:18px}
+.close{border:0;background:none;width:44px;height:44px;font-size:20px;line-height:1;cursor:pointer;color:var(--ink);border-radius:50%}
+.menu nav{padding:8px 0 4px}
+.item{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:8px 20px 8px 48px;border:0;background:none;font:inherit;font-size:16px;color:var(--ink);text-align:left;cursor:pointer;position:relative}
+.item.all{padding-left:20px;font-weight:650;border-bottom:1px solid var(--line);margin-bottom:6px}
+.item .ltr{position:absolute;left:20px;color:var(--accent);font-weight:700}
+.item .c{color:var(--muted);font-size:13px}
+.item.none{color:var(--muted)}
+.item:hover{background:var(--bg)}
+.item.on{background:#e4eeea;font-weight:650}
+.menunote{margin:0;padding:10px 20px 28px;color:var(--muted);font-size:13px}
+.menubtn:focus-visible,.close:focus-visible,.item:focus-visible,.chip:focus-visible,.lang:focus-visible{outline:3px solid #7fb3a2;outline-offset:-1px}
 .panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:14px 0 0;font-size:14px}
 .panel h2{margin:0 0 4px;font-size:18px}
 .panel .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
@@ -71,7 +92,7 @@ h2 .dot{width:9px;height:9px;border-radius:50%;background:var(--live);animation:
 .dw{padding:0 14px 6px;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
 .desc.open{display:block;-webkit-line-clamp:unset;overflow:visible;white-space:pre-line;overflow-wrap:anywhere}
 footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
-@media (max-width:520px){.type{top:auto;bottom:8px;right:8px;font-size:10px}.badge{font-size:12px;top:8px;left:8px}.grid{grid-template-columns:1fr 1fr;gap:10px}.desc{display:none}.desc.open{display:block}.dw{padding:0 10px 4px}.body{padding:10px 10px 4px}.foot{padding:4px 10px 10px}.title{font-size:14px}input[type=search]{margin-left:0;flex:1 1 100%}}
+@media (max-width:520px){.type{top:auto;bottom:8px;right:8px;font-size:10px}.badge{font-size:12px;top:8px;left:8px}.grid{grid-template-columns:1fr 1fr;gap:10px}.desc{display:none}.desc.open{display:block}.dw{padding:0 10px 4px}.body{padding:10px 10px 4px}.foot{padding:4px 10px 10px}.title{font-size:14px}input[type=search]{margin-left:0;min-width:0;flex:1 1 0}}
 </style>
 </head>
 <body>
@@ -85,6 +106,7 @@ footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid va
 <div id="panel"></div>
 <div class="controls" id="controls"></div>
 <main id="out"></main>
+<dialog class="menu" id="menu" aria-labelledby="menuh"></dialog>
 <footer>
   Unofficial list. Not affiliated with or endorsed by Insight Timer. Sessions open and play on insighttimer.com.
   Updates about every 30 minutes; last update <span id="upd"></span>.
@@ -129,21 +151,57 @@ function status(e, now){
   return (e.L || seenLive.has(e.id) || now > e.s + 15 * 6e4) ? 'ended' : 'soon';
 }
 const P = new URLSearchParams(location.search);
-// Insight Timer has no Tai Chi or Pilates category, so these match words in the title or description.
-const TAGS = {'Tai Chi': /\b(tai[ -]?chi|taiji|t'ai chi)\b/i, 'Pilates': /\bpilates\b/i};
-// Talk subcategories: Insight Timer's own format and topic labels for each talk (no guessing).
-const SUBS = {
-  Talk: [['lectures','Lectures'],['readings','Readings'],['podcasts','Podcasts'],['interviews','Interviews'],['spirituality','Spirituality'],['secular','Secular'],['science','Science'],['newage','New age'],['religion','Religion']],
-  Yoga: [['hathayoga','Hatha'],['vinyasayoga','Vinyasa'],['restorativeyoga','Restorative'],['yinyoga','Yin'],['iyengaryoga','Iyengar'],['poweryoga','Power'],['kundaliniyoga','Kundalini'],['ashtanga','Ashtanga'],['pranayama','Pranayama'],['qigong','Qigong'],['pilates','Pilates']],
-  Meditation: [['mindfulness','Mindfulness'],['visualization','Visualisation'],['breathwork','Breathwork'],['concentration','Concentration'],['gentlerepetition','Mantra & repetition'],['selfobservation','Self-observation'],['sleep','Sleep'],['stressanxiety','Stress & anxiety']],
-  Music: [['soundhealing','Sound healing'],['instrumentalmusic','Instrumental'],['chantingmantras','Chanting & mantras'],['drumming','Drumming'],['binauralbeats','Binaural beats'],['ambientmusic','Ambient'],['naturesounds','Nature sounds']],
-};
-let sub = (P.get('sub') || 'all').toLowerCase();
-const inSub = e => !SUBS[filter] || sub === 'all' || (e.g || []).includes(sub);
-const hasTag = (e, t) => TAGS[t].test(e.ti + ' ' + e.d) || (t === 'Pilates' && (e.g || []).includes('pilates'));
-const inFilter = e => filter === 'ALL' || ((TAGS[filter] ? hasTag(e, filter) : label(e.k) === filter) && inSub(e));
-const FROM_URL = {yoga:'Yoga', meditation:'Meditation', music:'Music', talk:'Talk', talks:'Talk', other:'Other', taichi:'Tai Chi', 'tai-chi':'Tai Chi', pilates:'Pilates'};
-let filter = FROM_URL[(P.get('type') || location.hash.slice(1)).toLowerCase()] || 'ALL';
+// The A to Z menu. The four session types come from Insight Timer; every topic matches the teacher's
+// own words in the title or the start of the description, not Insight Timer's tags, which are often wrong.
+// [web address name, menu name, words to look for, topic page on insighttimer.com if it has one]
+const TOPICS = [
+  ['addiction', 'Addiction & recovery', /\b(addict\w*|sobriety|sober|12[ -]steps?|alcohol\w*)\b/i],
+  ['anger', 'Anger', /\b(anger|angry|rage)\b/i],
+  ['anxiety', 'Anxiety & worry', /\b(anxiety|anxieties|anxious\w*|worry|worries|worrying|panic|overthink\w*)\b/i, 'anxiety'],
+  ['bodyscan', 'Body scan', /\bbody[ -]?scan\w*/i, 'body-scan'],
+  ['breathwork', 'Breathwork', /\b(breath[ -]?work\w*|pranayam\w*|breathing (?:practice|exercise|technique|session)s?)\b/i, 'breathwork'],
+  ['buddhism', 'Buddhism', /\b(buddh\w*|dharma|dhamma|zen|vipassana)\b/i, 'buddhism'],
+  ['chakras', 'Chakras', /\bchakras?\b/i, 'chakras'],
+  ['chanting', 'Chanting & mantras', /\b(chant\w*|mantras?|kirtan)\b/i],
+  ['christianity', 'Christian', /\b(christian\w*|jesus|gospel|bible|biblical)\b/i],
+  ['confidence', 'Confidence', /\b(confiden(?:ce|t)|self[ -]?(?:esteem|worth))\b/i, 'confidence'],
+  ['depression', 'Depression & low mood', /\b(depress(?:ion|ed|ive)|low mood|hopeless\w*)\b/i, 'depression'],
+  ['drumming', 'Drumming', /\bdrum(?:s|ming)?\b/i],
+  ['focus', 'Focus', /\b(concentration|productivity|adhd|focus(?:ed)? (?:session|time|work|music|meditation)|(?:deep|better|improve|sharpen) focus)\b/i, 'focus'],
+  ['forgiveness', 'Forgiveness', /\bforgiv\w*/i, 'forgiveness'],
+  ['gratitude', 'Gratitude', /\b(gratitude|grateful\w*)\b/i, 'gratitude'],
+  ['grief', 'Grief & loss', /\b(grief|griev\w*|bereave\w*|mourning)\b/i, 'grief'],
+  ['innerchild', 'Inner child', /\binner[ -]child\w*/i, 'inner-child-healing'],
+  ['journaling', 'Journaling', /\bjournal(?:l?ing)?\b/i],
+  ['lovingkindness', 'Loving kindness', /\b(loving[ -]?kindness|metta)\b/i, 'metta'],
+  ['manifestation', 'Manifestation', /\bmanifest(?:ing|ation)\b/i, 'manifestation'],
+  ['menopause', 'Menopause', /\b(peri)?menopaus\w*/i, 'menopause'],
+  ['mindfulness', 'Mindfulness', /\bmindful\w*/i, 'mindfulness'],
+  ['nervoussystem', 'Nervous system', /\b(nervous system|vagus|vagal|somatic\w*)\b/i, 'nervous-system'],
+  ['pain', 'Pain', /\b(chronic pain|pain relief|back pain|fibromyalgia|migraines?)\b/i, 'chronic-pain'],
+  ['pilates', 'Pilates', /\bpilates\b/i, 'pilates'],
+  ['prayer', 'Prayer', /\bpray(?:ers?|ing)?\b/i, 'prayer'],
+  ['qigong', 'Qigong', /\b(qi[ -]?gong|chi[ -]?kung)\b/i],
+  ['reiki', 'Reiki', /\breiki\b/i, 'reiki'],
+  ['relationships', 'Relationships', /\b(relationships?(?! between)|heartbreak|heartbroken|divorce|break[ -]?up|dating)\b/i, 'relationships'],
+  ['selflove', 'Self-love & compassion', /\bself[ -]?(?:love|compassion|care|kindness)\b/i, 'self-love'],
+  ['sleep', 'Sleep', /\b(sleep\w*|insomnia|bedtime)\b/i, 'sleep'],
+  ['soundhealing', 'Sound healing', /\b(sound[ -]?(?:healing|bath|journey|therapy)s?|singing bowls?|gongs?|binaural)\b/i, 'sound-healing'],
+  ['stress', 'Stress', /\b(stress\w*|burn[ -]?out)\b/i, 'stress'],
+  ['taichi', 'Tai chi', /\b(tai[ -]?chi|taiji|t['\u2019]ai chi)\b/i],
+  ['tarot', 'Tarot & oracle', /\b(tarot|oracle)\b/i],
+  ['trauma', 'Trauma', /\b(trauma\w*(?![ -]informed)|ptsd)\b/i],
+  ['yoganidra', 'Yoga nidra', /\b(yoga[ -]?nidra|nsdr)\b/i, 'yoga-nidra'],
+];
+const MENU = [
+  ...Object.values(TYPES).map(n => ({type: n, slug: TYPE_FILE[n], name: n === 'Talk' ? 'Talks' : n, test: e => label(e.k) === n})),
+  ...TOPICS.map(([slug, name, re, page]) => ({slug, name, page, test: e => re.test(e.ti + ' ' + e.d)})),
+].sort((a, b) => a.name.localeCompare(b.name));
+// Older links used ?sub= with Insight Timer's labels; send them to the nearest entry in the menu.
+const OLD_SUB = {breathwork:'breathwork', pranayama:'breathwork', mindfulness:'mindfulness', sleep:'sleep', stressanxiety:'stress', soundhealing:'soundhealing', binauralbeats:'soundhealing', chantingmantras:'chanting', drumming:'drumming', qigong:'qigong', pilates:'pilates'};
+const findEntry = s => MENU.find(m => m.slug === s) || null;
+const asked = (k => (P.get(k) || '').toLowerCase().replace(/-/g, ''));
+let pick = findEntry(asked('topic')) || findEntry(OLD_SUB[asked('sub')]) || findEntry((asked('type') || location.hash.slice(1).toLowerCase().replace(/-/g, '')).replace(/^talks$/, 'talk'));
 let when = 'any', q = P.get('q') || '', lang = (P.get('lang') || 'all').toLowerCase();
 const LANGS = DATA.langs || {};
 const langOf = e => e.lg || 'en';
@@ -253,25 +311,63 @@ function renderPanel(){
     const back = link('', location.pathname, '← All teachers'); back.style.display = 'inline-block'; back.style.marginTop = '10px';
     box.append(back);
     p.append(box);
-  } else if (filter !== 'ALL' && TYPE_FILE[filter]) {
+  } else if (pick && pick.type) {
     const box = $('div', 'panel');
-    box.append($('div', '', 'Get every live ' + filter.toLowerCase() + ' session in your calendar automatically:'), subscribeButtons(TYPE_FILE[filter]));
+    box.append($('div', '', 'Get every live ' + pick.type.toLowerCase() + ' session in your calendar automatically:'), subscribeButtons(pick.slug));
     p.append(box);
   }
 }
+// Sessions still to come or on now (for one teacher, on a teacher page).
+function current(now){
+  const keep = e => { const st = status(e, now); return st === 'live' ? now < e.e + 4 * 36e5 : st ? e.e > now : (e.e > now || overrun(e, now)); };
+  return DATA.events.filter(e => keep(e) && (!teacher || e.u === teacher));
+}
+const inLang = e => lang === 'all' || langOf(e) === lang;
+function choose(m){
+  pick = m;
+  if (!teacher) { try { history.replaceState(null, '', m ? (m.type ? '?type=' : '?topic=') + m.slug : location.pathname); } catch (e) {} }
+  renderPanel(); render();
+}
+const menu = document.getElementById('menu');
+function openMenu(){
+  const evs = current(Date.now()).filter(inLang);
+  menu.textContent = '';
+  const head = $('div', 'menuhead'), title = $('h2', '', 'Browse A to Z'), x = $('button', 'close', '✕');
+  title.id = 'menuh'; x.setAttribute('aria-label', 'Close menu'); x.onclick = () => menu.close();
+  head.append(title, x);
+  const nav = $('nav');
+  const item = (m, name, n) => {
+    const b = $('button', 'item' + (m ? '' : ' all') + (pick === m ? ' on' : ''));
+    if (pick === m) b.setAttribute('aria-current', 'true');
+    b.append($('span', '', name), $('span', 'c', n ? String(n) : 'none now'));
+    if (!n) b.classList.add('none');
+    b.onclick = () => { menu.close(); choose(m); window.scrollTo(0, 0); document.querySelector('.menubtn').focus({preventScroll: true}); };
+    return b;
+  };
+  nav.append(item(null, 'All sessions', evs.length));
+  let letter = '';
+  MENU.forEach(m => {
+    const n = evs.filter(m.test).length;
+    const b = item(m, m.name, n);
+    if (m.name[0] !== letter) { letter = m.name[0]; const l = $('span', 'ltr', letter); l.setAttribute('aria-hidden', 'true'); b.prepend(l); }
+    nav.append(b);
+  });
+  menu.append(head, nav, $('p', 'menunote', 'Numbers are live sessions in the next few days. Topics go by the words teachers use in their titles and descriptions.'));
+  menu.showModal(); menu.scrollTop = 0;
+}
+menu.addEventListener('click', e => { if (e.target === menu) menu.close(); });   // a tap outside the menu
 function render(){
   const now = Date.now();
-  const keep = e => { const st = status(e, now); return st === 'live' ? now < e.e + 4 * 36e5 : st ? e.e > now : (e.e > now || overrun(e, now)); };
-  const evs = DATA.events.filter(e => keep(e) && (!teacher || e.u === teacher));
+  const evs = current(now);
   const ctr = document.getElementById('controls'); ctr.textContent = '';
   const r1 = $('div', 'row'), r2 = $('div', 'row');
-  const counts = {}; evs.forEach(e => { const l = label(e.k); counts[l] = (counts[l] || 0) + 1; for (const t in TAGS) if (hasTag(e, t)) counts[t] = (counts[t] || 0) + 1; });
-  ['ALL', 'Meditation', 'Yoga', 'Music', 'Talk', 'Other', ...Object.keys(TAGS)].filter(k => k === 'ALL' || counts[k] || TAGS[k]).forEach(k => {
-    const b = $('button', 'chip' + (filter === k ? ' on' : ''), k === 'ALL' ? 'All' : k);
-    b.append($('span', 'c', String(k === 'ALL' ? evs.length : counts[k] || 0)));
-    b.onclick = () => { filter = k; sub = 'all'; if (!teacher) { try { history.replaceState(null, '', k === 'ALL' ? location.pathname : '?type=' + k.toLowerCase().replace(/ /g, '')); } catch (e) {} } renderPanel(); render(); };
+  const mb = $('button', 'menubtn', '☰ Browse A–Z'); mb.setAttribute('aria-haspopup', 'dialog'); mb.onclick = openMenu;
+  r1.append(mb);
+  if (pick) {
+    const b = $('button', 'chip picked', pick.name + ' ✕'); b.setAttribute('aria-label', 'Showing ' + pick.name + '. Show all sessions');
+    b.onclick = () => choose(null);
     r1.append(b);
-  });
+  }
   const s = $('input'); s.type = 'search'; s.placeholder = 'Search title or teacher…'; s.value = q;
   s.oninput = () => { q = s.value; draw(); };
   r1.append(s);
@@ -280,39 +376,24 @@ function render(){
     b.onclick = () => { when = k; render(); };
     r2.append(b);
   });
-  const r3 = $('div', 'row');
   const lc = {}; evs.forEach(e => { const l = langOf(e); lc[l] = (lc[l] || 0) + 1; });
-  const others = Object.keys(lc).filter(l => l !== 'en');
-  if (others.length) {
+  const others = Object.keys(lc).filter(l => l !== 'en').sort((a, b) => (LANGS[a] || a).localeCompare(LANGS[b] || b));
+  if (others.length || lang !== 'all') {
+    const sel = $('select', 'lang'); sel.setAttribute('aria-label', 'Language');
     [['all', 'All languages'], ['en', 'English'], ...others.map(l => [l, LANGS[l] || l])].forEach(([k, t]) => {
-      const b = $('button', 'chip small' + (lang === k ? ' on' : ''), t);
-      if (k !== 'all') b.append($('span', 'c', String(lc[k] || 0)));
-      b.onclick = () => { lang = k; render(); };
-      r3.append(b);
+      const o = $('option', '', k === 'all' ? t : t + ' (' + (lc[k] || 0) + ')'); o.value = k; sel.append(o);
     });
+    if (![...sel.options].some(o => o.value === lang)) { const o = $('option', '', LANGS[lang] || lang); o.value = lang; sel.append(o); }
+    sel.value = lang;
+    sel.onchange = () => { lang = sel.value; render(); };
+    r2.append(sel);
   }
-  ctr.append(r1);
-  if (SUBS[filter]) {
-    const rs = $('div', 'row'), sc = {};
-    evs.filter(e => label(e.k) === filter).forEach(e => (e.g || []).forEach(g => { sc[g] = (sc[g] || 0) + 1; }));
-    const shown = SUBS[filter].filter(([k]) => sc[k]);
-    if (shown.length) {
-      [['all', 'All ' + {Talk: 'talks', Yoga: 'yoga', Meditation: 'meditations', Music: 'music'}[filter]], ...shown].forEach(([k, t]) => {
-        const b = $('button', 'chip small' + (sub === k ? ' on' : ''), t);
-        if (k !== 'all') b.append($('span', 'c', String(sc[k])));
-        b.onclick = () => { sub = k; if (!teacher) { try { history.replaceState(null, '', '?type=' + filter.toLowerCase() + (k === 'all' ? '' : '&sub=' + k)); } catch (e) {} } render(); };
-        rs.append(b);
-      });
-      ctr.append(rs);
-    }
-  }
-  ctr.append(r2);
-  if (others.length) ctr.append(r3);
+  ctr.append(r1, r2);
   draw();
   function draw(){
     const out = document.getElementById('out'); out.textContent = '';
     const ql = q.trim().toLowerCase();
-    const list = evs.filter(e => inFilter(e) && (lang === 'all' || langOf(e) === lang) && inWhen(e, now) && (!ql || (e.ti + ' ' + e.w).toLowerCase().includes(ql)));
+    const list = evs.filter(e => (!pick || pick.test(e)) && inLang(e) && inWhen(e, now) && (!ql || (e.ti + ' ' + e.w).toLowerCase().includes(ql)));
     const isNow = e => e.s <= now || status(e, now) === 'live';
     const order = {live: 0, '': 0, soon: 1, ended: 2};
     const liveNow = list.filter(isNow).sort((a, b) => order[status(a, now)] - order[status(b, now)]), later = list.filter(e => !isNow(e));
@@ -328,11 +409,15 @@ function render(){
       if (k !== cur) { cur = k; out.append($('h2', 'day', dayLabel(e.s))); g = $('div', 'grid'); out.append(g); }
       g.append(card(e, false));
     });
-    if (!list.length) out.append($('p', 'empty', teacher ? 'No live sessions in the next few days. Subscribe above to catch the next one.' : 'No sessions match.'));
+    if (!list.length && pick && !teacher && !evs.some(e => pick.test(e) && inLang(e))) {
+      const p = $('p', 'empty', 'No live sessions mention ' + pick.name.toLowerCase() + ' in the next few days.');
+      if (pick.page) p.append(document.createTextNode(' '), link('', 'https://insighttimer.com/search/' + pick.page, 'See recorded ones on Insight Timer', true));
+      out.append(p);
+    } else if (!list.length) out.append($('p', 'empty', teacher ? 'No live sessions in the next few days. Subscribe above to catch the next one.' : 'No sessions match.'));
   }
 }
 if (teacherName) { document.title = teacherName + ' – live sessions on Insight Timer'; document.getElementById('h1').textContent = teacherName + "'s live sessions"; }
-else if (filter === 'Yoga') { document.title = 'Every Insight Timer live yoga class – unofficial list'; }
+else if (pick && pick.type === 'Yoga') { document.title = 'Every Insight Timer live yoga class – unofficial list'; }
 document.getElementById('tz').textContent = Intl.DateTimeFormat().resolvedOptions().timeZone || 'local';
 document.getElementById('upd').textContent = new Date(DATA.updated).toLocaleString([], {weekday:'short', hour:'2-digit', minute:'2-digit'});
 if (Date.now() - DATA.updated > 3 * 36e5) {
@@ -341,7 +426,7 @@ if (Date.now() - DATA.updated > 3 * 36e5) {
 }
 renderPanel();
 render();
-const tick = () => { if (document.activeElement?.type !== 'search') render(); };
+const tick = () => { if (!['search', 'select-one'].includes(document.activeElement?.type)) render(); };
 checkLive().then(() => { if (LIVE) tick(); });
 setInterval(() => checkLive().then(tick), 60000);
 </script>
