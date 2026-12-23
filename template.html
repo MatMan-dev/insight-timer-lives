@@ -131,8 +131,17 @@ input.big{display:block;width:100%;max-width:620px;margin:18px 0 0;padding:13px 
 #near .more{font-size:14.5px;padding:10px 0;margin-left:10px}
 #near .topics{margin:0 0 12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
 #near h3:focus{outline:none}
-#near .tname{min-height:58px}
-.tname .sub{display:block;color:var(--muted);font-size:13px;margin-top:1px}
+.person{display:grid;grid-template-columns:52px 1fr;gap:4px 12px;align-content:start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.person .face{width:52px;height:52px;border-radius:50%;object-fit:cover;background:linear-gradient(135deg,#dfe8e3,#efe6da)}
+.person p{margin:0;grid-column:1/-1;font-size:14px;overflow-wrap:anywhere}
+.person .pname{font-weight:650;font-size:16px;text-decoration:none}
+.person .pname:hover{text-decoration:underline}
+.person .sub{display:block;color:var(--muted);font-size:13px;margin-top:1px}
+.person .does{font-weight:600;color:var(--accent)}
+.person .says{color:var(--muted)}
+.person .links{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:auto}
+.person .links a{color:var(--accent);font-weight:600;font-size:14px;min-height:40px;display:inline-flex;align-items:center;text-decoration:none}
+.person a:focus-visible{outline:3px solid #7fb3a2;outline-offset:1px}
 footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
 @media (max-width:640px){.jump{flex-wrap:nowrap;overflow-x:auto}.jump a{flex:none;min-width:38px;height:42px}.letter{scroll-margin-top:64px}}
 @media (max-width:520px){.towns{position:static;margin-top:6px}.type{top:auto;bottom:8px;right:8px;font-size:10px}.badge{font-size:12px;top:8px;left:8px}.grid{grid-template-columns:1fr 1fr;gap:10px}.desc{display:none}.desc.open{display:block}.dw{padding:0 10px 4px}.body{padding:10px 10px 4px}.foot{padding:4px 10px 10px}.title{font-size:14px}input[type=search]{margin-left:0;min-width:130px;flex:1 1 0}}
@@ -652,6 +661,32 @@ function townForm(done){
   const box = $('div'); box.append(f, msg);
   return {box, focus: () => i.focus()};
 }
+// One nearby teacher: where they are, what they do, who they say they are, and a session to try.
+function personCard(p, info){
+  const c = $('div', 'person'), who = $('div'), name = () => '?teacher=' + encodeURIComponent(p.u);
+  const face = $('div', 'face');
+  if (info.a) {
+    const i = new Image(); i.className = 'face'; i.alt = ''; i.loading = 'lazy'; i.src = 'https://users.insighttimer.com/' + info.a + '/pictures/square_medium.jpeg';
+    i.addEventListener('error', () => i.replaceWith(face)); c.append(i);
+  } else c.append(face);
+  who.append(link('pname', name(), p.name), $('span', 'sub', PLACES[p.u][0]), $('span', 'sub', far(p.d)));
+  c.append(who);
+  // The kinds of session they run, most frequent first, then the practices they name.
+  const kinds = {}; (info.t || []).forEach(([k]) => { if (TYPES[k]) kinds[k] = (kinds[k] || 0) + 1; });
+  const KIND = {YOGA: 'Yoga', GUIDED: 'Meditation', MUSIC: 'Music', TALK: 'Talks'};
+  const does = Object.keys(kinds).sort((a, b) => kinds[b] - kinds[a]).map(k => KIND[k]);
+  const more = (info.w || []).filter(w => !does.includes(w));
+  if (does.length || more.length) c.append($('p', 'does', [...(more.some(w => /yoga/i.test(w)) ? does.filter(d => d !== 'Yoga') : does), ...more].slice(0, 6).join(' · ')));
+  if (info.q) c.append($('p', 'says', '“' + (info.q.length > 170 ? info.q.slice(0, 170).replace(/\s+\S*$/, '') + '…' : info.q) + '”'));
+  const e = nextLive(p.u), last = (info.t || []).at(-1);
+  if (e) c.append($('p', '', (e.s <= Date.now() ? 'On now: ' : 'Live ' + dayShort(e.s) + fmtTime(e.s) + ': ') + e.ti));
+  else if (last) c.append($('p', '', 'Recent session: ' + last[1]));
+  const links = $('p', 'links');
+  if (HANDLES[p.u]) links.append(link('', IT + HANDLES[p.u], 'Read their full bio ↗', true));
+  links.append(link('', name(), 'Live sessions'));
+  c.append(links);
+  return c;
+}
 // The nearest teachers, for a topic if there is one. t is a library topic.
 function nearBox(t){
   const box = $('section'); box.id = 'near';
@@ -666,15 +701,13 @@ function nearBox(t){
       if (focus) f.focus();
       return;
     }
-    let past = {};
-    if (t) {
-      if (!box.firstChild) box.append($('p', 'hint', 'Finding teachers near you…'));
-      try { past = await getJson('teacher-topics.json'); } catch (e) { /* this week's sessions still count */ }
-      if (mine !== turn) return;
-    }
+    let info = {};
+    if (!box.firstChild) box.append($('p', 'hint', 'Finding teachers near you…'));
+    try { info = await getJson('teacher-info.json'); } catch (e) { /* names, towns and this week's sessions still show */ }
+    if (mine !== turn) return;
     const test = t && liveTest(t), soon = new Set(t ? current(Date.now()).filter(test).map(e => e.u) : []);
     const everyone = TEACHERS.filter(p => PLACES[p.u]).map(p => ({...p, d: km(PLACES[p.u][1], PLACES[p.u][2])})).sort((a, b) => a.d - b.d);
-    const onTopic = everyone.filter(p => !t || soon.has(p.u) || (past[p.u] || []).some(([k, ti]) => test({k, ti, d: ''})));
+    const onTopic = everyone.filter(p => !t || soon.has(p.u) || (info[p.u]?.t || []).some(([k, ti]) => test({k, ti, d: ''})));
     const people = onTopic.length ? onTopic : everyone;
     const close = people.filter(p => p.d <= NEARBY).length;
     const n = shown || Math.min(6, Math.max(3, close));   // nobody needs six people on other continents
@@ -685,15 +718,13 @@ function nearBox(t){
     const within = MILES ? '100 miles' : '160 km';
     if (!onTopic.length) box.append($('p', 'hint', (t ? 'No one on this list has run a live session on this lately. ' : '') + (people.length ? 'These are the closest teachers for anything:' : 'Teachers’ towns will show here after the next update.')));
     else if (!close) box.append($('p', 'hint', 'None on this list within ' + within + ' yet. These are the closest:'));
-    if (people.length) box.append(list('topics', people.slice(0, n).map(p => {
-      const a = teacherRow(p.u, p.name); a.firstChild.append($('span', 'sub', PLACES[p.u][0]), $('span', 'sub', far(p.d))); return a;
-    })));
+    if (people.length) box.append(list('topics', people.slice(0, n).map(p => personCard(p, info[p.u] || {}))));
     const row = $('div', 'row');
     row.append(link('go', areaUrl(), (t ? 'Every teacher near ' : 'More teachers near ') + town + ' on Insight Timer ↗', true));
-    if (people.length > n) { const m = $('button', 'more', 'Show more'); m.type = 'button'; m.onclick = () => { shown = n + 12; draw().then(() => box.querySelectorAll('.tname')[n].focus()); }; row.append(m); }
+    if (people.length > n) { const m = $('button', 'more', 'Show more'); m.type = 'button'; m.onclick = () => { shown = n + 12; draw().then(() => box.querySelectorAll('.pname')[n].focus()); }; row.append(m); }
     const c = $('button', 'more', 'Change town'); c.type = 'button'; c.onclick = () => { setHere(null); draw(true); };
     row.append(c); box.append(row);
-    box.append($('p', 'hint', (t && onTopic.length ? 'Matched by the names of their live sessions. ' : 'These teachers run live sessions. ') + 'Tap one to see what’s coming up. Not everyone teaches in person, so check their Insight Timer page or ask them.'));
+    box.append($('p', 'hint', (t && onTopic.length ? 'Matched by the names of their live sessions. ' : '') + 'What they do comes from their own session titles and descriptions; their bio says more. Not everyone teaches in person, so check there or ask them.'));
     if (focus) h.focus({preventScroll: true});
   };
   draw();
