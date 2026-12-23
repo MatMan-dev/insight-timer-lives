@@ -10,10 +10,11 @@ const dir = new URL('./places/', import.meta.url);
 const cache = {};
 const load = k => cache[k] ||= existsSync(new URL(k + '.json', dir)) ? JSON.parse(readFileSync(new URL(k + '.json', dir), 'utf8')) : [];
 const COUNTRY = {};
-const countryNames = new Intl.DisplayNames(['en'], { type: 'region' });
+// Some profiles name the country in the teacher's own language.
+const countryNames = ['en', 'de', 'fr', 'es', 'it', 'pt', 'nl', 'el', 'ru', 'pl', 'sv', 'da', 'nb', 'fi', 'tr', 'ja', 'zh', 'hi'].map(l => new Intl.DisplayNames([l], { type: 'region' }));
 for (let a = 65; a < 91; a++) for (let b = 65; b < 91; b++) {
-  const cc = String.fromCharCode(a, b), n = countryNames.of(cc);
-  if (n && n !== cc) COUNTRY[normPlace(n)] ||= cc;
+  const cc = String.fromCharCode(a, b);
+  for (const names of countryNames) { const n = names.of(cc); if (n && n !== cc) COUNTRY[normPlace(n)] ||= cc; }
 }
 Object.assign(COUNTRY, { usa: 'US', us: 'US', uk: 'GB', england: 'GB', scotland: 'GB', wales: 'GB', 'northern ireland': 'GB', turkey: 'TR', 'czech republic': 'CZ' });
 

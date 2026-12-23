@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['build.mjs', 'template.html', 'library.json', 'places.mjs', 'places/**', '.github/workflows/update.yml']
+    paths: ['build.mjs', 'template.html', 'library.json', 'places.mjs', 'about.mjs', 'places/**', '.github/workflows/update.yml']
 
 permissions:
   contents: write

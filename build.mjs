@@ -3,6 +3,7 @@
 // Runs on GitHub Actions every 30 minutes. No dependencies (Node 20+).
 import { writeFileSync, mkdirSync, readFileSync, existsSync, rmSync, cpSync } from 'node:fs';
 import { teacherPlace } from './places.mjs';
+import { practices, inTheirWords } from './about.mjs';
 
 const FEED = (lang, offset, types = 'future,live') => `https://filtering.insighttimer-api.net/api/v1/events/filter?content_langs=${lang}&device_lang=${lang}&limit=200&occurrence_types=${types}&type=LIVE_STREAM&offset=${offset}`;
 // Other languages: one page each (about the next day and a half), to keep requests light.
@@ -149,7 +150,14 @@ for (const [u, place] of Object.entries(placeOf)) {
   if (!teacherInfo[u]) newTeacher = true;
   const titles = new Map((teacherInfo[u]?.t || []).map(([k, ti]) => [ti, k]));
   for (const e of all) if (e.u === u) { titles.delete(e.ti); titles.set(e.ti, e.k); }
-  teacherInfo[u] = { p: place, t: [...titles].slice(-12).map(([ti, k]) => [k, ti]) };
+  const mine = all.filter(e => e.u === u), t = [...titles].slice(-12).map(([ti, k]) => [k, ti]);
+  const about = practices(teachers[u], t.map(([, ti]) => ({ ti, d: mine.find(e => e.ti === ti)?.d })));
+  teacherInfo[u] = {
+    p: place, t,
+    w: [...new Set([...about, ...(teacherInfo[u]?.w || [])])].slice(0, 5),   // what they do
+    q: inTheirWords(teachers[u], mine.map(e => fullDesc[e.id] || '')) || teacherInfo[u]?.q || '',   // who they say they are
+    a: mine.find(e => e.a)?.a || teacherInfo[u]?.a || '',   // their picture
+  };
 }
 const today = new Date(now).toISOString().slice(0, 10);
 const lastFile = out('last-updated.txt');
@@ -157,6 +165,9 @@ const lastFile = out('last-updated.txt');
 if (newTeacher || !existsSync(lastFile) || readFileSync(lastFile, 'utf8').trim() !== today) {
   writeFileSync(placesFile, '{\n' + Object.keys(teacherInfo).sort().map(u => JSON.stringify(u) + ':' + JSON.stringify(teacherInfo[u])).join(',\n') + '\n}\n');
 }
+for (const [u, x] of Object.entries(teacherInfo)) x.w ||= practices(teachers[u] || '', x.t.map(([, ti]) => ({ ti })));   // saved before there was an about.mjs
+// Drop places saved before the rules in places.mjs knew they were only a country.
+for (const x of Object.values(teacherInfo)) if (x.p && !x.p[0].includes(',') && !teacherPlace({ name: x.p[0] })) x.p = null;
 const places = Object.fromEntries(Object.entries(teacherInfo).filter(([, x]) => x.p).map(([u, x]) => [u, x.p]));
 
 // ---- iCalendar helpers ----
@@ -190,7 +201,7 @@ const library = JSON.stringify(JSON.parse(readFileSync(new URL('./library.json',
 const pageIds = new Set(events.map(e => e.id));
 writeFileSync(out('desc.json'), JSON.stringify(Object.fromEntries(Object.entries(fullDesc).filter(([id, d]) => d && pageIds.has(id)))));
 // Loaded by the page only when someone looks for teachers near a town.
-writeFileSync(out('teacher-topics.json'), JSON.stringify(Object.fromEntries(Object.entries(teacherInfo).filter(([, x]) => x.p).map(([u, x]) => [u, x.t]))));
+writeFileSync(out('teacher-info.json'), JSON.stringify(Object.fromEntries(Object.entries(teacherInfo).filter(([, x]) => x.p).map(([u, { p, ...x }]) => [u, x]))));
 cpSync(new URL('./places/', import.meta.url), out('places/'), { recursive: true });
 writeFileSync(out('index.html'), template.replace('/*__DATA__*/null', () => data).replace('/*__LIBRARY__*/[]', () => library));
 // Changes once a day, so the daily commit keeps GitHub from pausing the schedule.
