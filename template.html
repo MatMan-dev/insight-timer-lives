@@ -115,7 +115,7 @@ input.big{display:block;width:100%;max-width:620px;margin:18px 0 0;padding:13px 
 .lib .chip{min-height:42px;font-size:15px}
 .hint{color:var(--muted);font-size:13.5px;margin:8px 0 0}
 .help{background:#fdeeea;border:1px solid #eab5aa;border-radius:12px;padding:12px 16px;margin:14px 0 0;font-size:15px}
-.help a{font-weight:650}
+.help a{display:table;padding:6px 0;font-weight:650}
 #near{background:#e4eeea;border:1px solid #b9d1c8;border-radius:14px;padding:14px 16px 16px;margin:18px 0 0}
 .lib #near h3{margin:0 0 8px;font-size:18px}
 .nearform{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
@@ -528,9 +528,33 @@ const words = t => plain(t).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 // Every word typed must begin a word in the text, so "sara hart" finds Sara Evonne Hart Campbell.
 const matches = (query, text) => { const w = words(text); return words(query).every(x => w.some(y => y.startsWith(x))); };
 const CRISIS = /suicid|self[ -]?harm|kill (?:my|him|her|them)sel|end (?:my|it all)|want to die|hurt(?:ing)? myself/i;
+// The country headings on Insight Timer's crisis page, and the device time zones that belong to each.
+const HELP = [
+  ['United States', /^(US\/.+|Navajo|Pacific\/(Honolulu|Johnston)|America\/(New_York|Detroit|Louisville|Indianapolis|Fort_Wayne|Knox_IN|Kentucky\/.+|Indiana\/.+|North_Dakota\/.+|Chicago|Menominee|Denver|Shiprock|Boise|Phoenix|Los_Angeles|Anchorage|Juneau|Sitka|Metlakatla|Yakutat|Nome|Adak|Atka|Puerto_Rico))$/],
+  ['Australia', /^(Australia\/.+|Antarctica\/Macquarie)$/],
+  ['China', /^(PRC|Asia\/(Shanghai|Urumqi|Chongqing|Chungking|Harbin|Kashgar))$/],
+  ['Canada', /^(Canada\/.+|America\/(St_Johns|Halifax|Glace_Bay|Moncton|Goose_Bay|Blanc-Sablon|Toronto|Montreal|Nipigon|Thunder_Bay|Pangnirtung|Iqaluit|Atikokan|Coral_Harbour|Winnipeg|Rainy_River|Resolute|Rankin_Inlet|Regina|Swift_Current|Edmonton|Yellowknife|Cambridge_Bay|Inuvik|Vancouver|Creston|Dawson_Creek|Fort_Nelson|Whitehorse|Dawson))$/],
+  ['South Africa', /^Africa\/Johannesburg$/],
+  ['UK & Republic of Ireland', /^(GB|GB-Eire|Eire|Europe\/(London|Belfast|Dublin))$/],
+  ['Argentina', /^America\/(Argentina\/.+|Buenos_Aires|Cordoba|Rosario|Jujuy|Catamarca|Mendoza)$/],
+  ['Spain', /^(Europe\/Madrid|Africa\/Ceuta|Atlantic\/Canary)$/],
+  ['New Zealand', /^(NZ|NZ-CHAT|Pacific\/(Auckland|Chatham))$/],
+  ['India', /^Asia\/(Kolkata|Calcutta)$/],
+  ['Germany', /^Europe\/(Berlin|Busingen)$/],
+  ['Finland', /^Europe\/Helsinki$/],
+  ['Portugal', /^(Portugal|Europe\/Lisbon|Atlantic\/(Madeira|Azores))$/],
+];
+// The time zone only makes a guess, so the link names the country it goes to and the full list is always beside it.
+// #:~:text= scrolls to those words. Browsers that can't do that, or a heading that has changed, open the page at the top.
 function helpBox(){
+  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+  const found = HELP.find(([, zones]) => zones.test(tz)), page = IT + 'help-now';
   const d = $('div', 'help', 'If you’re in crisis or thinking about hurting yourself, please talk to someone now. ');
-  d.append(link('', IT + 'help-now', 'Find a crisis line in your country ↗', true));
+  const to = heading => page + '#:~:text=' + encodeURIComponent(heading);
+  if (found) d.append(link('', to(found[0]), 'Crisis lines in ' + ({'United States': 'the United States', 'UK & Republic of Ireland': 'the UK & Ireland'}[found[0]] || found[0]) + ' ↗', true),
+    link('', page, 'Somewhere else? See every country ↗', true));
+  else d.append(link('', page, 'Find a crisis line in your country ↗', true),
+    link('', to('Rest of the World'), 'Not listed? Worldwide help ↗', true));
   return d;
 }
 const liveTest = t => {
