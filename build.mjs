@@ -1,7 +1,8 @@
 // Builds docs/: an unofficial page listing every upcoming Insight Timer live session,
 // plus calendar feeds (per teacher, per type) and a one-off .ics file per session.
 // Runs on GitHub Actions every 30 minutes. No dependencies (Node 20+).
-import { writeFileSync, mkdirSync, readFileSync, existsSync, rmSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync, existsSync, rmSync, cpSync } from 'node:fs';
+import { teacherPlace } from './places.mjs';
 
 const FEED = (lang, offset, types = 'future,live') => `https://filtering.insighttimer-api.net/api/v1/events/filter?content_langs=${lang}&device_lang=${lang}&limit=200&occurrence_types=${types}&type=LIVE_STREAM&offset=${offset}`;
 // Other languages: one page each (about the next day and a half), to keep requests light.
@@ -86,12 +87,16 @@ for (const l of ['en', ...EXTRA_LANGS]) {
 const seen = new Set();
 const all = [];
 const fullDesc = {};   // full descriptions, loaded by the page only when someone opens one
+const placeOf = {};    // the town on each teacher's profile, which comes with their sessions (no extra requests)
 const handles = {};    // each teacher's page name exactly as Insight Timer writes it (its addresses are case-sensitive)
 for (const x of raw) {
   const e = x?.item_summary?.event_summary;
   if (!e || !UUID.test(e.id || '')) continue;
   const owner = e.owner || {};
-  if (SAFE_USER.test(owner.username || '')) handles[owner.username.toLowerCase()] = owner.username;
+  if (SAFE_USER.test(owner.username || '')) {
+    handles[owner.username.toLowerCase()] = owner.username;
+    placeOf[owner.username.toLowerCase()] = teacherPlace(owner.region);
+  }
   if (!fullDesc[e.id]) fullDesc[e.id] = String(e.description || '').replace(/\r\n?/g, '\n').replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, 5000);
   const still = typeof e.video_trailer_first_frame === 'string' && e.video_trailer_first_frame.startsWith('https://events.insighttimer.com/') ? e.video_trailer_first_frame : '';
   for (const o of (e._next_occurrences || [])) {
@@ -134,6 +139,26 @@ const allHandles = { ...(existsSync(handlesFile) ? JSON.parse(readFileSync(handl
 const sortedHandles = Object.fromEntries(Object.entries(allHandles).sort(([a], [b]) => a.localeCompare(b)));
 writeFileSync(handlesFile, JSON.stringify(sortedHandles, null, 1) + '\n');
 
+// Each teacher's town, and the names of sessions they've run lately, so a topic can show the nearest
+// people who teach it even when they have nothing on this week.
+const placesFile = new URL('./teacher-places.json', import.meta.url);
+const teacherInfo = existsSync(placesFile) ? JSON.parse(readFileSync(placesFile, 'utf8')) : {};
+let newTeacher = false;
+for (const [u, place] of Object.entries(placeOf)) {
+  if (!teachers[u]) continue;
+  if (!teacherInfo[u]) newTeacher = true;
+  const titles = new Map((teacherInfo[u]?.t || []).map(([k, ti]) => [ti, k]));
+  for (const e of all) if (e.u === u) { titles.delete(e.ti); titles.set(e.ti, e.k); }
+  teacherInfo[u] = { p: place, t: [...titles].slice(-12).map(([ti, k]) => [k, ti]) };
+}
+const today = new Date(now).toISOString().slice(0, 10);
+const lastFile = out('last-updated.txt');
+// Saved once a day or when someone new appears, not on every run, to keep the commits few.
+if (newTeacher || !existsSync(lastFile) || readFileSync(lastFile, 'utf8').trim() !== today) {
+  writeFileSync(placesFile, '{\n' + Object.keys(teacherInfo).sort().map(u => JSON.stringify(u) + ':' + JSON.stringify(teacherInfo[u])).join(',\n') + '\n}\n');
+}
+const places = Object.fromEntries(Object.entries(teacherInfo).filter(([, x]) => x.p).map(([u, x]) => [u, x.p]));
+
 // ---- iCalendar helpers ----
 const esc = s => String(s || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
 const fold = line => { const c = Array.from(line); const parts = []; for (let i = 0; i < c.length; i += 70) parts.push((i ? ' ' : '') + c.slice(i, i + 70).join('')); return parts.join('\r\n'); };
@@ -159,12 +184,15 @@ for (const [k, f] of Object.entries(TYPE_FILES)) {
 }
 for (const e of events) writeFileSync(out(`e/${e.id}-${e.s}.ics`), calendar(e.ti, [e], true));
 
-const data = JSON.stringify({ updated: now, events, teachers: sortedTeachers, handles: sortedHandles, langs: langNames }).replace(/</g, '\\u003c');
+const data = JSON.stringify({ updated: now, events, teachers: sortedTeachers, handles: sortedHandles, places, langs: langNames }).replace(/</g, '\\u003c');
 const template = readFileSync(new URL('./template.html', import.meta.url), 'utf8');
 const library = JSON.stringify(JSON.parse(readFileSync(new URL('./library.json', import.meta.url), 'utf8'))).replace(/</g, '\\u003c');
 const pageIds = new Set(events.map(e => e.id));
 writeFileSync(out('desc.json'), JSON.stringify(Object.fromEntries(Object.entries(fullDesc).filter(([id, d]) => d && pageIds.has(id)))));
+// Loaded by the page only when someone looks for teachers near a town.
+writeFileSync(out('teacher-topics.json'), JSON.stringify(Object.fromEntries(Object.entries(teacherInfo).filter(([, x]) => x.p).map(([u, x]) => [u, x.t]))));
+cpSync(new URL('./places/', import.meta.url), out('places/'), { recursive: true });
 writeFileSync(out('index.html'), template.replace('/*__DATA__*/null', () => data).replace('/*__LIBRARY__*/[]', () => library));
 // Changes once a day, so the daily commit keeps GitHub from pausing the schedule.
-writeFileSync(out('last-updated.txt'), new Date(now).toISOString().slice(0, 10) + '\n');
+writeFileSync(out('last-updated.txt'), today + '\n');
 console.log(`Wrote ${events.length} sessions on the page, ${all.length} in calendars, ${Object.keys(teachers).length} teacher feeds.`);
