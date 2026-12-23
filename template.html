@@ -116,9 +116,26 @@ input.big{display:block;width:100%;max-width:620px;margin:18px 0 0;padding:13px 
 .hint{color:var(--muted);font-size:13.5px;margin:8px 0 0}
 .help{background:#fdeeea;border:1px solid #eab5aa;border-radius:12px;padding:12px 16px;margin:14px 0 0;font-size:15px}
 .help a{font-weight:650}
+#near{background:#e4eeea;border:1px solid #b9d1c8;border-radius:14px;padding:14px 16px 16px;margin:18px 0 0}
+.lib #near h3{margin:0 0 8px;font-size:18px}
+.nearform{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
+.town{position:relative;flex:1 1 240px;max-width:420px}
+.town input{width:100%;margin:0;min-height:46px;font-size:16px}
+.towns{position:absolute;z-index:6;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 22px rgba(0,0,0,.14);overflow:hidden}
+.towns:empty{display:none}
+.towns button{display:block;width:100%;min-height:44px;padding:8px 16px;border:0;background:none;font:inherit;font-size:15.5px;color:var(--ink);text-align:left;cursor:pointer}
+.towns button:hover,.towns button:focus-visible{background:var(--bg);outline:none}
+.towns p{margin:0;padding:12px 16px;color:var(--muted);font-size:14px}
+#near .go,#near .more{font-family:inherit}
+#near button.go{cursor:pointer}
+#near .more{font-size:14.5px;padding:10px 0;margin-left:10px}
+#near .topics{margin:0 0 12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+#near h3:focus{outline:none}
+#near .tname{min-height:58px}
+.tname .sub{display:block;color:var(--muted);font-size:13px;margin-top:1px}
 footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
 @media (max-width:640px){.jump{flex-wrap:nowrap;overflow-x:auto}.jump a{flex:none;min-width:38px;height:42px}.letter{scroll-margin-top:64px}}
-@media (max-width:520px){.type{top:auto;bottom:8px;right:8px;font-size:10px}.badge{font-size:12px;top:8px;left:8px}.grid{grid-template-columns:1fr 1fr;gap:10px}.desc{display:none}.desc.open{display:block}.dw{padding:0 10px 4px}.body{padding:10px 10px 4px}.foot{padding:4px 10px 10px}.title{font-size:14px}input[type=search]{margin-left:0;min-width:130px;flex:1 1 0}}
+@media (max-width:520px){.towns{position:static;margin-top:6px}.type{top:auto;bottom:8px;right:8px;font-size:10px}.badge{font-size:12px;top:8px;left:8px}.grid{grid-template-columns:1fr 1fr;gap:10px}.desc{display:none}.desc.open{display:block}.dw{padding:0 10px 4px}.body{padding:10px 10px 4px}.foot{padding:4px 10px 10px}.title{font-size:14px}input[type=search]{margin-left:0;min-width:130px;flex:1 1 0}}
 </style>
 </head>
 <body>
@@ -137,7 +154,7 @@ footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid va
 <dialog class="menu" id="menu" aria-labelledby="menuh"></dialog>
 <footer>
   Unofficial list. Not affiliated with or endorsed by Insight Timer. Sessions open and play on insighttimer.com.
-  Updates about every 30 minutes; last update <span id="upd"></span>.
+  Town positions from <a href="https://www.geonames.org">GeoNames</a> (CC BY 4.0). Updates about every 30 minutes; last update <span id="upd"></span>.
 </footer>
 </div>
 <script>
@@ -535,6 +552,129 @@ function teacherRow(u, name){
   if (e) a.append($('span', 'c', e.s <= Date.now() ? 'On now' : 'Live ' + dayShort(e.s) + fmtTime(e.s)));
   return a;
 }
+// ---- Teachers near you. Towns come from the teachers' own Insight Timer profiles; the visitor's town stays
+// in their browser and is only passed on if they tap through to Insight Timer's own page for that area. ----
+const PLACES = DATA.places || {};   // teacher: [town, latitude, longitude]
+// These two must match places.mjs, which names the files in places/.
+const normPlace = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  .replace(/[’'.]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\bsaint\b/g, 'st');
+const placeKey = t => { const k = normPlace(t).replace(/ /g, '').slice(0, 2); return /^[a-z]{2}$/.test(k) ? k : 'other'; };
+const files = {};
+const getJson = f => files[f] || (files[f] = fetch(f).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).catch(e => { delete files[f]; throw e; }));
+let here = null;   // {n: town, lat, lon}, remembered on this device
+try { const h = JSON.parse(localStorage.getItem('near')); if (h && typeof h.n === 'string' && Number.isFinite(h.lat) && Number.isFinite(h.lon)) here = h; } catch (e) {}
+const setHere = h => { here = h; try { h ? localStorage.setItem('near', JSON.stringify(h)) : localStorage.removeItem('near'); } catch (e) {} };
+const MILES = /^en-(US|GB)$|^en$/i.test(navigator.language || '');
+const NEARBY = 160;   // km, about 100 miles
+function km(lat, lon){
+  const r = Math.PI / 180, a = Math.sin((lat - here.lat) * r / 2) ** 2 + Math.cos(lat * r) * Math.cos(here.lat * r) * Math.sin((lon - here.lon) * r / 2) ** 2;
+  return 12742 * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+const far = d => { const n = Math.round(MILES ? d / 1.609 : d); return n < 5 ? 'In or near your town' : 'About ' + n.toLocaleString() + (MILES ? ' miles away' : ' km away'); };
+let COUNTRIES; try { COUNTRIES = new Intl.DisplayNames(['en'], {type: 'region'}); } catch (e) {}
+const country = cc => ({US: 'USA', GB: 'UK'})[cc] || (COUNTRIES && COUNTRIES.of(cc)) || cc;
+async function findTowns(text){
+  const query = normPlace(text);
+  if (query.replace(/ /g, '').length < 2) return [];
+  const [towns, regions] = await Promise.all([getJson('places/' + placeKey(text) + '.json').catch(e => { if (/404/.test(e.message)) return []; throw e; }), getJson('places/regions.json')]);
+  const exact = [], starts = [];
+  for (const [name, region, cc, lat, lon] of towns) {
+    const n = normPlace(name);
+    let ok = n.startsWith(query);
+    if (!ok && query.startsWith(n + ' ')) {
+      const rest = normPlace([region, (regions[cc] || {})[region], cc, country(cc), cc === 'GB' ? 'united kingdom great britain' : cc === 'US' ? 'united states america' : ''].join(' ')).split(' ');
+      ok = query.slice(n.length + 1).split(' ').every(w => rest.some(x => x.startsWith(w)));
+    }
+    if (ok) (n === query || !n.startsWith(query) ? exact : starts).push({n: [name, region, country(cc)].filter(Boolean).join(', '), lat, lon});
+  }
+  return [...exact, ...starts].slice(0, 6);
+}
+// Insight Timer's own page of every teacher around a spot: the same address its profile pages link a town to.
+const areaUrl = () => IT + 'local/other/' + encodeURIComponent(here.n) + '__' + here.lon + ',' + here.lat + '/meditation-teachers';
+function townForm(done){
+  const f = $('div', 'nearform'), w = $('div', 'town'), i = $('input', 'big'), drop = $('div', 'towns'), msg = $('p', 'hint');
+  i.type = 'search'; i.placeholder = 'Your town or city'; i.autocomplete = 'off'; i.setAttribute('aria-label', 'Your town or city');
+  msg.setAttribute('role', 'status');
+  let turn = 0;
+  const look = async () => {
+    const mine = ++turn, text = i.value; let found;
+    try { found = await findTowns(text); } catch (e) { if (mine === turn) { drop.textContent = ''; msg.textContent = 'The list of towns didn’t load. Check your connection and try again.'; } return []; }
+    if (mine !== turn) return [];
+    drop.textContent = ''; msg.textContent = '';
+    found.forEach(t => { const b = $('button', '', t.n); b.type = 'button'; b.onclick = () => done(t); drop.append(b); });
+    if (!found.length && normPlace(text).length > 1) drop.append($('p', '', /\d/.test(text) ? 'Type the town’s name instead of a postcode or ZIP.' : 'No town by that name. Check the spelling, or try the nearest bigger town.'));
+    return found;
+  };
+  i.oninput = look;
+  i.onkeydown = async e => {
+    if (e.key === 'Escape') { turn++; drop.textContent = ''; }
+    if (e.key === 'ArrowDown' && drop.querySelector('button')) { e.preventDefault(); drop.querySelector('button').focus(); }
+    if (e.key === 'Enter') { e.preventDefault(); const t = await look(); if (t.length) done(t[0]); }
+  };
+  drop.onkeydown = e => {
+    const to = e.key === 'ArrowDown' ? document.activeElement.nextElementSibling : e.key === 'ArrowUp' ? document.activeElement.previousElementSibling || i : e.key === 'Escape' ? i : null;
+    if (to) { e.preventDefault(); if (e.key === 'Escape') drop.textContent = ''; to.focus(); }
+  };
+  w.append(i, drop); f.append(w);
+  if (navigator.geolocation) {
+    const b = $('button', 'go alt', 'Use my location'); b.type = 'button';
+    b.onclick = () => {
+      msg.textContent = 'Finding you…';
+      navigator.geolocation.getCurrentPosition(p => done({n: 'My area', lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2)}),
+        () => { msg.textContent = 'Couldn’t get your location. Type your town instead.'; }, {timeout: 10000, maximumAge: 36e5});
+    };
+    f.append(b);
+  }
+  const box = $('div'); box.append(f, msg);
+  return {box, focus: () => i.focus()};
+}
+// The nearest teachers, for a topic if there is one. t is a library topic.
+function nearBox(t){
+  const box = $('section'); box.id = 'near';
+  let shown = 0, turn = 0;   // 0: the usual number
+  const draw = async focus => {
+    const mine = ++turn;
+    if (!here) {
+      box.textContent = '';
+      box.append($('h3', '', t ? 'Teachers near you for ' + t.n : 'Teachers near you'));
+      const f = townForm(h => { setHere(h); shown = 0; draw(true); });
+      box.append(f.box, $('p', 'hint', 'See who’s closest, so you can get to know them and ask about classes in person.'));
+      if (focus) f.focus();
+      return;
+    }
+    let past = {};
+    if (t) {
+      if (!box.firstChild) box.append($('p', 'hint', 'Finding teachers near you…'));
+      try { past = await getJson('teacher-topics.json'); } catch (e) { /* this week's sessions still count */ }
+      if (mine !== turn) return;
+    }
+    const test = t && liveTest(t), soon = new Set(t ? current(Date.now()).filter(test).map(e => e.u) : []);
+    const everyone = TEACHERS.filter(p => PLACES[p.u]).map(p => ({...p, d: km(PLACES[p.u][1], PLACES[p.u][2])})).sort((a, b) => a.d - b.d);
+    const onTopic = everyone.filter(p => !t || soon.has(p.u) || (past[p.u] || []).some(([k, ti]) => test({k, ti, d: ''})));
+    const people = onTopic.length ? onTopic : everyone;
+    const close = people.filter(p => p.d <= NEARBY).length;
+    const n = shown || Math.min(6, Math.max(3, close));   // nobody needs six people on other continents
+    box.textContent = '';
+    const town = here.n === 'My area' ? 'you' : here.n.split(',')[0];
+    const h = $('h3', '', (t ? t.n + ': teachers near ' : 'Teachers near ') + town); h.tabIndex = -1;
+    box.append(h);
+    const within = MILES ? '100 miles' : '160 km';
+    if (!onTopic.length) box.append($('p', 'hint', (t ? 'No one on this list has run a live session on this lately. ' : '') + (people.length ? 'These are the closest teachers for anything:' : 'Teachers’ towns will show here after the next update.')));
+    else if (!close) box.append($('p', 'hint', 'None on this list within ' + within + ' yet. These are the closest:'));
+    if (people.length) box.append(list('topics', people.slice(0, n).map(p => {
+      const a = teacherRow(p.u, p.name); a.firstChild.append($('span', 'sub', PLACES[p.u][0]), $('span', 'sub', far(p.d))); return a;
+    })));
+    const row = $('div', 'row');
+    row.append(link('go', areaUrl(), (t ? 'Every teacher near ' : 'More teachers near ') + town + ' on Insight Timer ↗', true));
+    if (people.length > n) { const m = $('button', 'more', 'Show more'); m.type = 'button'; m.onclick = () => { shown = n + 12; draw().then(() => box.querySelectorAll('.tname')[n].focus()); }; row.append(m); }
+    const c = $('button', 'more', 'Change town'); c.type = 'button'; c.onclick = () => { setHere(null); draw(true); };
+    row.append(c); box.append(row);
+    box.append($('p', 'hint', (t && onTopic.length ? 'Matched by the names of their live sessions. ' : 'These teachers run live sessions. ') + 'Tap one to see what’s coming up. Not everyone teaches in person, so check their Insight Timer page or ask them.'));
+    if (focus) h.focus({preventScroll: true});
+  };
+  draw();
+  return box;
+}
 const list = (cls, items) => { const d = $('div', cls); d.append(...items); return d; };
 // One alphabetical list with letters to jump to.
 function byLetter(box, entries, tile){
@@ -564,7 +704,7 @@ function findPage(){
   const show = () => {
     res.textContent = ''; const ql = s.value.trim();
     if (!words(ql).length) {
-      if (forTeachers) { res.append($('p', 'hint', TEACHERS.length + ' teachers who have been on the live list. Insight Timer has many more.')); byLetter(res, TEACHERS, t => teacherRow(t.u, t.name)); }
+      if (forTeachers) { res.append(nearBox(), $('p', 'hint', TEACHERS.length + ' teachers who have been on the live list. Insight Timer has many more.')); byLetter(res, TEACHERS, t => teacherRow(t.u, t.name)); }
       else byLetter(res, LIBRARY.map(t => ({name: t.n, t})), x => topicTile(x.t));
       return;
     }
@@ -596,6 +736,7 @@ const liveCard = e => { const now = Date.now(), st = status(e, now); return card
 function topicPage(t){
   libPage.append(link('back', '?view=library', '← All topics'), $('h2', 'name', t.n));
   if (t.h) libPage.append(helpBox());
+  libPage.append(nearBox(t));
   let pick = null;
   const kinds = $('div', 'row'), go = $('div');
   const draw = () => {
@@ -628,7 +769,7 @@ function renderLibrary(){
   const name = t ? t.n : VIEW === 'teachers' ? 'Find a teacher' : 'Find something for how you feel';
   document.title = name + ' – unofficial Insight Timer guide';
   document.getElementById('h1').textContent = VIEW === 'teachers' ? 'Find a teacher' : 'Insight Timer’s library, made simple';
-  document.getElementById('intro').textContent = VIEW === 'teachers' ? 'Search by name, or browse A to Z. Tap a teacher to see their next live sessions.' : 'Pick a topic, choose how long you’ve got, and go straight to it on Insight Timer. Similar topics are together, so there’s one place to look.';
+  document.getElementById('intro').textContent = VIEW === 'teachers' ? 'Find who’s closest to you, search by name, or browse A to Z. Tap a teacher to see their next live sessions.' : 'Pick a topic, choose how long you’ve got, and go straight to it on Insight Timer. Similar topics are together, so there’s one place to look.';
   if (t) topicPage(t); else findPage();
 }
 [['live', 'Live sessions', location.pathname], ['library', 'Recordings & courses', '?view=library'], ['teachers', 'Teachers', '?view=teachers']].forEach(([v, name, href]) => {
