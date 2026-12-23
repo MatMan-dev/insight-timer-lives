@@ -26,7 +26,7 @@ header p{margin:0;color:var(--muted)}
 .controls{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 0 8px;margin-top:14px;border-bottom:1px solid var(--line)}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .row+.row{margin-top:8px}
-.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer;color:var(--ink)}
+.chip{text-decoration:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer;color:var(--ink)}
 .chip.small{padding:4px 11px;font-size:13px}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .chip .c{opacity:.6;margin-left:4px;font-size:12px}
@@ -90,7 +90,34 @@ h2 .dot{width:9px;height:9px;border-radius:50%;background:var(--live);animation:
 .more{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;text-align:left}
 .dw{padding:0 14px 6px;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
 .desc.open{display:block;-webkit-line-clamp:unset;overflow:visible;white-space:pre-line;overflow-wrap:anywhere}
+.tabs{display:flex;gap:6px;margin:18px 0 0;background:#efeae3;border-radius:14px;padding:5px;max-width:620px}
+.tab{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:6px 10px;border-radius:10px;text-decoration:none;font-weight:600;font-size:15px;line-height:1.2}
+.tab.on{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.14);color:var(--accent)}
+.tab:focus-visible,.topic:focus-visible,.go:focus-visible,.jump a:focus-visible,.tname:focus-visible,.back:focus-visible{outline:3px solid #7fb3a2;outline-offset:1px}
+input.big{display:block;width:100%;max-width:620px;margin:18px 0 0;padding:13px 20px;font-size:17px}
+.jump{position:sticky;top:0;z-index:4;background:var(--bg);display:flex;flex-wrap:wrap;gap:2px;padding:8px 0;margin-top:10px;border-bottom:1px solid var(--line)}
+.jump a{min-width:34px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:8px;text-decoration:none;font-weight:650;color:var(--accent)}
+.jump a:hover{background:#e4eeea}
+.letter{font-size:20px;color:var(--accent);margin:24px 0 8px;scroll-margin-top:100px}
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.topic{display:block;background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px 16px;text-decoration:none}
+.topic:hover{border-color:var(--accent)}
+.topic b{display:block;font-size:17px;font-weight:650}
+.topic span{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.tname{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 14px;text-decoration:none;font-size:15.5px}
+.tname:hover{border-color:var(--accent)}
+.tname .c{color:var(--live);font-size:12.5px;font-weight:600;white-space:nowrap}
+.back{display:inline-block;margin:18px 0 0;padding:8px 0;color:var(--accent);font-weight:600;text-decoration:none}
+.lib h2.name{font-size:28px;margin:4px 0 0}
+.lib h3{font-size:17px;margin:24px 0 10px}
+.go{display:inline-flex;align-items:center;min-height:46px;padding:8px 18px;border-radius:12px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;font-size:15.5px}
+.go.alt{background:#fff;color:var(--accent);border:1px solid var(--accent)}
+.lib .chip{min-height:42px;font-size:15px}
+.hint{color:var(--muted);font-size:13.5px;margin:8px 0 0}
+.help{background:#fdeeea;border:1px solid #eab5aa;border-radius:12px;padding:12px 16px;margin:14px 0 0;font-size:15px}
+.help a{font-weight:650}
 footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
+@media (max-width:640px){.jump{flex-wrap:nowrap;overflow-x:auto}.jump a{flex:none;min-width:38px;height:42px}.letter{scroll-margin-top:64px}}
 @media (max-width:520px){.type{top:auto;bottom:8px;right:8px;font-size:10px}.badge{font-size:12px;top:8px;left:8px}.grid{grid-template-columns:1fr 1fr;gap:10px}.desc{display:none}.desc.open{display:block}.dw{padding:0 10px 4px}.body{padding:10px 10px 4px}.foot{padding:4px 10px 10px}.title{font-size:14px}input[type=search]{margin-left:0;min-width:130px;flex:1 1 0}}
 </style>
 </head>
@@ -98,13 +125,15 @@ footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid va
 <div class="wrap">
 <header>
   <h1 id="h1">Every Insight Timer live session</h1>
-  <p>All upcoming lives in one place, not just the featured ones. Tap a session to open it on Insight Timer. Times are in your time zone (<span id="tz"></span>).</p>
+  <p id="intro">All upcoming lives in one place, not just the featured ones. Tap a session to open it on Insight Timer. Times are in your time zone (<span id="tz"></span>).</p>
   <p class="unoff">Unofficial list. Not affiliated with or endorsed by Insight Timer.</p>
 </header>
+<nav class="tabs" id="tabs" aria-label="Sections"></nav>
 <div id="stale"></div>
 <div id="panel"></div>
 <div class="controls" id="controls"></div>
 <main id="out"></main>
+<main class="lib" id="lib" hidden></main>
 <dialog class="menu" id="menu" aria-labelledby="menuh"></dialog>
 <footer>
   Unofficial list. Not affiliated with or endorsed by Insight Timer. Sessions open and play on insighttimer.com.
@@ -113,6 +142,11 @@ footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid va
 </div>
 <script>
 const DATA = /*__DATA__*/null;
+// Every topic in Insight Timer's library, with similar ones merged (library.json).
+// n name, s page under insighttimer.com/search/, c page under /courses/ if it differs (empty: none), k smaller topics,
+// l the matching topic or type on the live list, m words to look for in live titles when there's no l,
+// a other words people might type, h show crisis help, t offer all-night recordings.
+const LIBRARY = /*__LIBRARY__*/[];
 const TYPES = {YOGA:'Yoga',GUIDED:'Meditation',MUSIC:'Music',TALK:'Talk'};
 const TYPE_FILE = {Yoga:'yoga',Meditation:'meditation',Music:'music',Talk:'talk'};
 const label = k => TYPES[k] || 'Other';
@@ -150,6 +184,9 @@ function status(e, now){
   return (e.L || seenLive.has(e.id) || now > e.s + 15 * 6e4) ? 'ended' : 'soon';
 }
 const P = new URLSearchParams(location.search);
+const IT = 'https://insighttimer.com/';
+const VIEW = P.get('teacher') ? 'live' : ['library', 'teachers'].includes(P.get('view')) ? P.get('view') : 'live';
+const HANDLES = DATA.handles || {};   // teachers' exact page names; Insight Timer's addresses are case-sensitive
 // Insight Timer has no Tai Chi or Pilates category, so these match words in the title or description.
 const TAGS = {'Tai Chi': /\b(tai[ -]?chi|taiji|t'ai chi)\b/i, 'Pilates': /\bpilates\b/i};
 // Talk subcategories: Insight Timer's own format and topic labels for each talk (no guessing).
@@ -317,6 +354,11 @@ function renderPanel(){
     if (teacherName) {
       box.append($('div', '', 'Subscribe once and every new live from ' + teacherName + ' appears in your calendar automatically.'), subscribeButtons(teacher));
     }
+    if (HANDLES[teacher]) {
+      const b = $('div', 'btns');
+      b.append(link('btn', IT + HANDLES[teacher], (teacherName || 'Teacher') + ' on Insight Timer: recordings, courses and more ↗', true));
+      box.append(b);
+    }
     const back = link('', location.pathname, '← All teachers'); back.style.display = 'inline-block'; back.style.marginTop = '10px';
     box.append(back);
     p.append(box);
@@ -396,6 +438,8 @@ function render(){
     b.onclick = () => { topic = null; setUrl(); render(); };
     r0.append(b);
   }
+  const lt = topic ? LIBRARY.find(t => t.l === topic.slug) : filter !== 'ALL' && LIBRARY.find(t => t.l === 'type:' + filter);
+  if (lt && !teacher) r0.append(link('chip', libUrl(lt), 'Recordings: ' + lt.n + ' →'));
   const s = $('input'); s.type = 'search'; s.placeholder = 'Search title or teacher…'; s.value = q;
   s.oninput = () => { q = s.value; draw(); };
   r0.append(s);
@@ -459,17 +503,148 @@ function render(){
     } else if (!list.length) out.append($('p', 'empty', teacher ? 'No live sessions in the next few days. Subscribe above to catch the next one.' : 'No sessions match.'));
   }
 }
+// ---- The recordings and teachers sections. Every link goes to Insight Timer's own page; nothing is copied. ----
+function libUrl(t){ return '?view=library&need=' + encodeURIComponent(t.s); }
+const libPage = document.getElementById('lib');
+const plain = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’']/g, '');
+const words = t => plain(t).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+// Every word typed must begin a word in the text, so "sara hart" finds Sara Evonne Hart Campbell.
+const matches = (query, text) => { const w = words(text); return words(query).every(x => w.some(y => y.startsWith(x))); };
+const CRISIS = /suicid|self[ -]?harm|kill (?:my|him|her|them)sel|end (?:my|it all)|want to die|hurt(?:ing)? myself/i;
+function helpBox(){
+  const d = $('div', 'help', 'If you’re in crisis or thinking about hurting yourself, please talk to someone now. ');
+  d.append(link('', IT + 'help-now', 'Find a crisis line in your country ↗', true));
+  return d;
+}
+const liveTest = t => {
+  if (t.l) { const m = MENU.find(m => m.slug === t.l || 'type:' + m.type === t.l); if (m) return m.test; }
+  const re = new RegExp('\\b(?:' + t.m + ')\\b', 'i');
+  return e => !!t.m && re.test(e.ti);
+};
+const nextLive = u => current(Date.now()).find(e => e.u === u);
+const dayShort = ms => dayKey(ms) === dayKey(Date.now()) ? '' : new Date(ms).toLocaleDateString([], {weekday: 'short'}) + ' ';
+function topicTile(t, via){
+  const a = link('topic', libUrl(t)); a.append($('b', '', t.n));
+  if (via) a.append($('span', '', 'Includes ' + via));
+  else if (t.k) a.append($('span', '', t.k.slice(0, 4).map(k => k[0]).join(', ') + (t.k.length > 4 ? ' and more' : '')));
+  return a;
+}
+function teacherRow(u, name){
+  const a = link('tname', '?teacher=' + encodeURIComponent(u)); a.append($('span', '', name));
+  const e = nextLive(u);
+  if (e) a.append($('span', 'c', e.s <= Date.now() ? 'On now' : 'Live ' + dayShort(e.s) + fmtTime(e.s)));
+  return a;
+}
+const list = (cls, items) => { const d = $('div', cls); d.append(...items); return d; };
+// One alphabetical list with letters to jump to.
+function byLetter(box, entries, tile){
+  const groups = new Map();
+  entries.forEach(x => {
+    const c = plain(x.name).replace(/^[^\p{L}\p{N}]+/u, '')[0] || '#', L = /[a-z]/.test(c) ? c.toUpperCase() : '#';
+    groups.set(L, [...(groups.get(L) || []), x]);
+  });
+  const jump = $('nav', 'jump'); jump.setAttribute('aria-label', 'Jump to a letter');
+  const keys = [...groups.keys()].sort((a, b) => (a === '#') - (b === '#') || a.localeCompare(b));
+  const heads = {};
+  keys.forEach(L => {
+    const a = link('', '#', L); a.onclick = ev => { ev.preventDefault(); heads[L].scrollIntoView(); };
+    jump.append(a);
+  });
+  box.append(jump);
+  keys.forEach(L => { heads[L] = $('h2', 'letter', L); box.append(heads[L], list('topics', groups.get(L).map(tile))); });
+}
+const TEACHERS = Object.entries(DATA.teachers || {}).map(([u, name]) => ({u, name}))
+  .sort((a, b) => words(a.name).join(' ').localeCompare(words(b.name).join(' ')));
+function findPage(){
+  const forTeachers = VIEW === 'teachers';
+  const s = $('input', 'big'); s.type = 'search'; s.value = q;
+  s.placeholder = forTeachers ? 'Type a teacher’s name' : 'Try sleep, grief or a teacher’s name';
+  s.setAttribute('aria-label', s.placeholder);
+  const res = $('div');
+  const show = () => {
+    res.textContent = ''; const ql = s.value.trim();
+    if (!words(ql).length) {
+      if (forTeachers) { res.append($('p', 'hint', TEACHERS.length + ' teachers who have been on the live list. Insight Timer has many more.')); byLetter(res, TEACHERS, t => teacherRow(t.u, t.name)); }
+      else byLetter(res, LIBRARY.map(t => ({name: t.n, t})), x => topicTile(x.t));
+      return;
+    }
+    const crisis = CRISIS.test(ql);
+    if (crisis) res.append(helpBox());
+    const topics = LIBRARY.map(t => {
+      if (matches(ql, t.n)) return {t, r: 0};
+      const k = (t.k || []).find(k => matches(ql, k[0]));
+      return k ? {t, r: 1, via: k[0]} : matches(ql, t.n + ' ' + (t.a || '')) ? {t, r: 2} : null;
+    }).filter(Boolean).sort((a, b) => a.r - b.r);
+    const people = TEACHERS.filter(t => matches(ql, t.name));
+    const lives = current(Date.now()).filter(e => matches(ql, e.ti));
+    const section = (h, items, cls) => { if (items.length) res.append($('h3', '', h), list(cls, items)); };
+    const tp = () => section('Teachers', people.slice(0, 30).map(t => teacherRow(t.u, t.name)), 'topics');
+    if (forTeachers) tp();
+    section('Topics', topics.map(x => topicTile(x.t, x.via)), 'topics');
+    if (!forTeachers) tp();
+    section('Live sessions', lives.slice(0, 8).map(liveCard), 'grid');
+    if (!crisis && !topics.length && !people.length && !lives.length) {
+      const p = $('p', 'empty', 'Nothing here matches “' + ql + '”. Try a simpler word, or ');
+      p.append(link('', '?view=' + VIEW, 'see the whole list'), document.createTextNode('.'));
+      res.append(p);
+    }
+  };
+  s.oninput = () => { q = s.value; show(); };
+  libPage.append(s, res); show();
+}
+const liveCard = e => { const now = Date.now(), st = status(e, now); return card(e, e.s <= now || st === 'live', st); };
+function topicPage(t){
+  libPage.append(link('back', '?view=library', '← All topics'), $('h2', 'name', t.n));
+  if (t.h) libPage.append(helpBox());
+  let pick = null;
+  const kinds = $('div', 'row'), go = $('div');
+  const draw = () => {
+    kinds.textContent = ''; go.textContent = '';
+    if (t.k) [null, ...t.k].forEach(k => {
+      const b = $('button', 'chip' + (pick === k ? ' on' : ''), k ? k[0] : 'Everything'); b.setAttribute('aria-pressed', String(pick === k));
+      b.onclick = () => { pick = k; draw(); kinds.children[k ? t.k.indexOf(k) + 1 : 0].focus({preventScroll: true}); };
+      kinds.append(b);
+    });
+    const slug = pick ? pick[1] : t.s, name = pick ? pick[0] : t.n, row = $('div', 'row');
+    [['Any length', ''], ['5 min', '60TO300'], ['10 min', '301TO600'], ['15 min', '601TO900'], ['30 min', '901TO1800'], ...(t.t ? [['All night', '10801TO28800']] : [])]
+      .forEach(([label, d]) => row.append(link('go' + (d ? ' alt' : ''), IT + 'search/' + slug + (d ? (slug.includes('?') ? '&' : '?') + 'duration=' + d : ''), label + ' ↗', true)));
+    go.append($('h3', '', 'Recordings: how long have you got?'), row, $('p', 'hint', 'Opens ' + name + ' on Insight Timer. Lengths are “up to”, so 10 min shows 5 to 10 minutes.'));
+    if (t.c !== '') go.append($('h3', '', 'Courses over several days'), link('go alt', IT + 'courses/' + (t.c || t.s), t.n + ' courses ↗', true), $('p', 'hint', 'Many courses need Insight Timer’s paid Plus plan.'));
+  };
+  if (t.k) libPage.append($('h3', '', 'What kind?'), kinds);
+  draw();
+  const all = current(Date.now()).filter(liveTest(t));
+  libPage.append(go, $('h3', '', 'Live sessions, with a real teacher'));
+  if (all.length) {
+    libPage.append(list('grid', all.slice(0, 8).map(liveCard)));
+    if (all.length > 8 && t.l) { const p = $('p'); p.append(link('go alt', t.l.startsWith('type:') ? '?type=' + t.l.slice(5).toLowerCase() : '?topic=' + t.l, 'See all ' + all.length + ' live sessions')); libPage.append(p); }
+  } else libPage.append($('p', 'hint', 'None in the next few days. New ones appear here as teachers add them.'));
+  libPage.append(link('back', '?view=library', '← All topics'));
+}
+function renderLibrary(){
+  libPage.hidden = false; libPage.textContent = '';
+  ['panel', 'controls', 'out', 'stale'].forEach(id => { document.getElementById(id).hidden = true; });
+  const t = VIEW === 'library' && LIBRARY.find(t => t.s === P.get('need'));
+  const name = t ? t.n : VIEW === 'teachers' ? 'Find a teacher' : 'Find something for how you feel';
+  document.title = name + ' – unofficial Insight Timer guide';
+  document.getElementById('h1').textContent = VIEW === 'teachers' ? 'Find a teacher' : 'Insight Timer’s library, made simple';
+  document.getElementById('intro').textContent = VIEW === 'teachers' ? 'Search by name, or browse A to Z. Tap a teacher to see their next live sessions.' : 'Pick a topic, choose how long you’ve got, and go straight to it on Insight Timer. Similar topics are together, so there’s one place to look.';
+  if (t) topicPage(t); else findPage();
+}
+[['live', 'Live sessions', location.pathname], ['library', 'Recordings & courses', '?view=library'], ['teachers', 'Teachers', '?view=teachers']].forEach(([v, name, href]) => {
+  const a = link('tab' + (v === VIEW ? ' on' : ''), href, name); if (v === VIEW) a.setAttribute('aria-current', 'page');
+  document.getElementById('tabs').append(a);
+});
 if (teacherName) { document.title = teacherName + ' – live sessions on Insight Timer'; document.getElementById('h1').textContent = teacherName + "'s live sessions"; }
 else if (filter === 'Yoga') { document.title = 'Every Insight Timer live yoga class – unofficial list'; }
-document.getElementById('tz').textContent = Intl.DateTimeFormat().resolvedOptions().timeZone || 'local';
+if (VIEW === 'live') document.getElementById('tz').textContent = Intl.DateTimeFormat().resolvedOptions().timeZone || 'local';
 document.getElementById('upd').textContent = new Date(DATA.updated).toLocaleString([], {weekday:'short', hour:'2-digit', minute:'2-digit'});
 if (Date.now() - DATA.updated > 3 * 36e5) {
   const st = $('div', 'stale', '⚠️ This list hasn\'t updated since ' + new Date(DATA.updated).toLocaleString([], {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) + '. Sessions may have changed, so check the Insight Timer app to be sure.');
   document.getElementById('stale').append(st);
 }
-renderPanel();
-render();
-const tick = () => { if (document.activeElement?.type !== 'search') render(); };
+if (VIEW === 'live') { renderPanel(); render(); } else renderLibrary();
+const tick = () => { if (VIEW === 'live' && document.activeElement?.type !== 'search') render(); };
 checkLive().then(() => { if (LIVE) tick(); });
 setInterval(() => checkLive().then(tick), 60000);
 </script>

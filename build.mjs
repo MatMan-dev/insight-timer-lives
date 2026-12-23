@@ -86,10 +86,12 @@ for (const l of ['en', ...EXTRA_LANGS]) {
 const seen = new Set();
 const all = [];
 const fullDesc = {};   // full descriptions, loaded by the page only when someone opens one
+const handles = {};    // each teacher's page name exactly as Insight Timer writes it (its addresses are case-sensitive)
 for (const x of raw) {
   const e = x?.item_summary?.event_summary;
   if (!e || !UUID.test(e.id || '')) continue;
   const owner = e.owner || {};
+  if (SAFE_USER.test(owner.username || '')) handles[owner.username.toLowerCase()] = owner.username;
   if (!fullDesc[e.id]) fullDesc[e.id] = String(e.description || '').replace(/\r\n?/g, '\n').replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, 5000);
   const still = typeof e.video_trailer_first_frame === 'string' && e.video_trailer_first_frame.startsWith('https://events.insighttimer.com/') ? e.video_trailer_first_frame : '';
   for (const o of (e._next_occurrences || [])) {
@@ -127,6 +129,11 @@ for (const e of all) if (e.u && e.w) teachers[e.u] = e.w;
 const sortedTeachers = Object.fromEntries(Object.entries(teachers).sort(([a], [b]) => a.localeCompare(b)));
 writeFileSync(teachersFile, JSON.stringify(sortedTeachers, null, 1) + '\n');
 
+const handlesFile = new URL('./teacher-handles.json', import.meta.url);
+const allHandles = { ...(existsSync(handlesFile) ? JSON.parse(readFileSync(handlesFile, 'utf8')) : {}), ...handles };
+const sortedHandles = Object.fromEntries(Object.entries(allHandles).sort(([a], [b]) => a.localeCompare(b)));
+writeFileSync(handlesFile, JSON.stringify(sortedHandles, null, 1) + '\n');
+
 // ---- iCalendar helpers ----
 const esc = s => String(s || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
 const fold = line => { const c = Array.from(line); const parts = []; for (let i = 0; i < c.length; i += 70) parts.push((i ? ' ' : '') + c.slice(i, i + 70).join('')); return parts.join('\r\n'); };
@@ -152,11 +159,12 @@ for (const [k, f] of Object.entries(TYPE_FILES)) {
 }
 for (const e of events) writeFileSync(out(`e/${e.id}-${e.s}.ics`), calendar(e.ti, [e], true));
 
-const data = JSON.stringify({ updated: now, events, teachers: sortedTeachers, langs: langNames }).replace(/</g, '\\u003c');
+const data = JSON.stringify({ updated: now, events, teachers: sortedTeachers, handles: sortedHandles, langs: langNames }).replace(/</g, '\\u003c');
 const template = readFileSync(new URL('./template.html', import.meta.url), 'utf8');
+const library = JSON.stringify(JSON.parse(readFileSync(new URL('./library.json', import.meta.url), 'utf8'))).replace(/</g, '\\u003c');
 const pageIds = new Set(events.map(e => e.id));
 writeFileSync(out('desc.json'), JSON.stringify(Object.fromEntries(Object.entries(fullDesc).filter(([id, d]) => d && pageIds.has(id)))));
-writeFileSync(out('index.html'), template.replace('/*__DATA__*/null', () => data));
+writeFileSync(out('index.html'), template.replace('/*__DATA__*/null', () => data).replace('/*__LIBRARY__*/[]', () => library));
 // Changes once a day, so the daily commit keeps GitHub from pausing the schedule.
 writeFileSync(out('last-updated.txt'), new Date(now).toISOString().slice(0, 10) + '\n');
 console.log(`Wrote ${events.length} sessions on the page, ${all.length} in calendars, ${Object.keys(teachers).length} teacher feeds.`);
