@@ -151,6 +151,12 @@ a.sec::after{transform:rotate(-45deg)}
 .sub a .out{color:var(--muted);font-size:13px}
 .sub a[aria-current]{background:#e4eeea;color:var(--accent);font-weight:650}
 .found{margin-left:0;border:0}
+.side nav .sub,.menu nav .sub{display:flex;flex-wrap:wrap;gap:8px;margin:4px 14px 14px;border:0}
+.side nav .sub[hidden],.menu nav .sub[hidden]{display:none}
+.side nav .sub a,.menu nav .sub a{min-height:40px;padding:7px 14px;gap:0 6px;border-radius:999px;background:#eaf1ee;font-size:15px}
+.side nav .sub a:hover,.menu nav .sub a:hover{background:#d9e7e1}
+.side nav .sub a[aria-current],.menu nav .sub a[aria-current]{background:var(--accent);color:#fff}
+.side nav .sub small,.menu nav .sub small{display:none}
 .sidenote{margin:12px 18px 90px;color:var(--muted);font-size:13px}
 .crisis{display:block;margin:16px 14px 0;padding:11px 14px;border:1px solid #eab5aa;border-radius:12px;font-size:14.5px;font-weight:600;text-decoration:none}
 .sidebtn:focus-visible,.sec:focus-visible,.sub a:focus-visible,.onnow:focus-visible,.crisis:focus-visible{outline:3px solid #7fb3a2;outline-offset:-2px}
@@ -809,6 +815,8 @@ function topicPage(t){
 // 'sleep/insomnia' for one kind), a page here (starting ? or empty for the live list), or an Insight Timer page (https).
 const HELPDESK = 'https://help.insighttimer.com/support/solutions/';
 const TOPIC = IT + 'meditation-topics/', TECH = IT + 'techniques/';
+// One-tap shortcuts at the top of the menu: the topics Insight Timer's own app lists as most popular.
+const POPULAR = [['Sleep', 'sleep'], ['Anxiety', 'anxiety'], ['Stress', 'stress'], ['Mornings', 'morning'], ['Breathwork', 'breathwork'], ['Yoga nidra', 'yoga-nidra'], ['Grief', 'grief'], ['ADHD', 'adhd']];
 // Two alphabetical lists: things to do, then what they help with. Keep new entries in order.
 const NAV = [
   {cap: 'Live'},
@@ -817,17 +825,21 @@ const NAV = [
     ['Live sleep sessions', '?topic=sleep'], ['Replays', IT + 'events/replays']]},
   {cap: 'Things to do'},
   {name: 'Breathwork', items: [['All breathwork', 'breathwork'], ['Box breathing', 'breathwork/box-breathing'], ['4-7-8 breathing', 'breathwork/4-7-8-breathing'], ['Belly breathing', 'breathwork/diaphragmatic-breathing'],
-    ['Pranayama', 'breathwork/pranayama'], ['Wim Hof method', 'breathwork/wim-hof-method']]},
+    ['Pranayama', 'breathwork/pranayama'], ['Wim Hof method', 'breathwork/wim-hof-method'],
+    ['Physiological sigh', 'breathwork/physiological-sigh'], ['Breath of fire', 'breathwork/breath-of-fire']]},
   {name: 'Courses & challenges', items: [['All courses', IT + 'courses'], ['Anxiety courses', IT + 'courses/anxiety'], ['Breathwork courses', IT + 'courses/breathwork'], ['Learn to meditate', IT + 'courses/meditation'],
     ['Relationship courses', IT + 'courses/relationships'], ['Sleep courses', IT + 'courses/sleep'], ['Stress courses', IT + 'courses/stress'], ['Yoga courses', IT + 'courses/yoga'],
     ['Challenges', IT + 'challenges', 'Practise over several days'], ['Playlists', IT + 'meditation-playlists', 'Recordings grouped by other members']]},
   {name: 'Meditation', items: [['Learn to meditate', 'meditation'], ['Body scan', 'body-scan'], ['Loving kindness', 'metta'], ['Mantra & repetition', TOPIC + 'mantra'], ['Mindfulness', 'mindfulness'],
     ['Visualisation', 'visualization'], ['Vipassana', 'buddhism/vipassana'], ['Walking meditation', 'mindfulness/walking-meditation'], ['Yoga nidra & deep rest', 'yoga-nidra'],
-    ['Affirmations', 'affirmations']]},
+    ['Affirmations', 'affirmations'],
+    ['Grounding', 'mindfulness/grounding'], ['Noting', 'mindfulness/noting'], ['Tonglen', 'buddhism/tonglen-giving-and-taking']]},
   {name: 'Music & sounds', items: [['All music', 'calming-music'], ['Ambient music', IT + 'sleep/sleep-music/ambient-music'], ['Binaural beats', 'calming-music/binaural-beats'],
     ['Chanting & mantras', TOPIC + 'chantingmantras'], ['Classical music', TOPIC + 'classicalmusic'], ['Drumming', TOPIC + 'drumming'], ['Nature sounds', 'nature-sounds'],
     ['Rain', 'nature-sounds/rain'], ['Sound healing', 'sound-healing'], ['Sound baths', 'sound-healing/sound-bath'], ['White, pink & brown noise', 'nature-sounds/white-noise'],
-    ['ASMR', 'nature-sounds/asmr']]},
+    ['ASMR', 'nature-sounds/asmr'],
+    ['528 Hz', 'calming-music/528-hz'], ['Soundscapes', 'calming-music/soundscapes']]},
+  {name: 'Rest & recovery', items: [['Non-sleep deep rest', 'yoga-nidra/nsdr'], ['Restorative yoga', 'yoga/restorative-yoga'], ['Stretching', 'stretch'], ['Sports recovery', 'sports-recovery/sports-recovery'], ['Cold plunge', 'sports-recovery/cold-plunge'], ['Foam rolling', 'sports-recovery/foam-rolling'], ['Gua sha', 'sports-recovery/gua-sha'], ['Lymphatic drainage', 'sports-recovery/lymphatic-drainage'], ['Sauna', 'sports-recovery/sauna']]},
   {name: 'Talks & stories', items: [['Interviews', TOPIC + 'interviews'], ['Lectures', TOPIC + 'lectures'], ['Podcasts & stories', TOPIC + 'podcasts'], ['Poems', TOPIC + 'poems'], ['Readings', TOPIC + 'readings'],
     ['Sleep stories', 'sleep/sleep-stories'], ['Live talks', '?type=talk']]},
   {name: 'Therapy exercises', items: [['CBT: thought record', TECH + 'cbt/thought-record-practice'], ['ACT: leaves on a stream', TECH + 'act/leaves-on-a-stream'], ['DBT: self-soothing', TECH + 'dbt/self-soothing-practice'],
@@ -835,34 +847,47 @@ const NAV = [
     ['Every technique, A to Z', IT + 'techniques']]},
   {name: 'Yoga & movement', items: [['All yoga', 'yoga'], ['Chair yoga', 'yoga/chair-yoga'], ['Hatha yoga', TOPIC + 'hathayoga'], ['Restorative yoga', 'yoga/restorative-yoga'], ['Vinyasa yoga', TOPIC + 'vinyasayoga'],
     ['Yin yoga', 'yoga/yin-yoga'], ['Pregnancy yoga', TOPIC + 'prenatalyoga'], ['Pilates', 'pilates'], ['Qigong', TOPIC + 'qigong'], ['Tai chi walking', TECH + 'tai-chi/tai-chi-walking'],
-    ['Stretching', 'stretch'], ['Walking', 'stretch/walking'], ['Running', 'stretch/running']]},
+    ['Stretching', 'stretch'], ['Walking', 'stretch/walking'], ['Running', 'stretch/running'],
+    ['Kundalini', 'yoga/kundalini'], ['Somatic yoga', 'yoga/somatic-yoga'], ['Mobility', 'stretch/mobility'], ['Posture', 'stretch/posture']]},
   {cap: 'Help with'},
+  {name: 'ADHD & neurodivergence', items: [['ADHD', 'adhd'], ['Neurodivergent', 'adhd/neurodivergent'], ['Brain fog', 'adhd/brain-fog'], ['Focus', 'focus']]},
   {name: 'Addiction & sobriety', items: [['Addiction & recovery', 'recovery'], ['Alcohol', 'recovery/alcohol-and-sober'], ['Sober curious', 'recovery/sober-curious'], ['Smoking & vaping', 'recovery/nicotine'],
-    ['Gambling', 'recovery/gambling'], ['Phone addiction', 'recovery/phone-addiction']]},
+    ['Gambling', 'recovery/gambling'], ['Phone addiction', 'recovery/phone-addiction'],
+    ['Cravings', 'recovery/cravings'], ['Gaming', 'recovery/gaming']]},
   {name: 'Anxiety & stress', items: [['Anxiety & worry', 'anxiety'], ['Panic', 'anxiety/panic'], ['Overthinking', 'anxiety/overthinking'], ['Social anxiety', 'anxiety/social-anxiety'], ['Stress', 'stress'],
-    ['Burnout', 'burnout'], ['Nervous system', 'nervous-system'], ['Feeling calm', 'calm'], ['Quick help (SOS)', TOPIC + 'sos']]},
+    ['Burnout', 'burnout'], ['Nervous system', 'nervous-system'], ['Feeling calm', 'calm'], ['Quick help (SOS)', TOPIC + 'sos'],
+    ['Overwhelm', 'anxiety/overwhelm'], ['Rumination', 'anxiety/rumination'], ['Health anxiety', 'anxiety/health-anxiety']]},
   {name: 'Children & parenting', items: [['Kids', 'kids'], ['Teens', 'kids/teens'], ['Parenting', TOPIC + 'parenting'], ['Sleep for kids', IT + 'sleep/sleep-meditations/kids-sleep']]},
-  {name: 'Eating & weight', items: [['Mindful eating', 'mindful-eating'], ['Emotional eating', 'mindful-eating/emotional-eating'], ['Weight loss', 'mindful-eating/weight-loss'], ['Body image', 'confidence/body-image']]},
+  {name: 'Eating & weight', items: [['Mindful eating', 'mindful-eating'], ['Emotional eating', 'mindful-eating/emotional-eating'], ['Weight loss', 'mindful-eating/weight-loss'], ['Body image', 'confidence/body-image'],
+    ['Food noise', 'mindful-eating/food-noise'], ['Intuitive eating', 'mindful-eating/intuitive-eating'], ['Fasting', 'mindful-eating/intermittent-fasting'], ['GLP-1', 'mindful-eating/glp-1']]},
   {name: 'Faith & spirituality', items: [['Astrology', TOPIC + 'astrology'], ['Buddhism', 'buddhism'], ['Chakras', 'chakras'], ['Christianity', 'christian-meditation'], ['Hinduism', TOPIC + 'hinduism'], ['Islam', 'islam'],
     ['Judaism', TOPIC + 'judaism'], ['Non-duality', TOPIC + 'nonduality'], ['Prayer', 'prayer'], ['Reiki', 'reiki'], ['Shamanism', TOPIC + 'shamanism'], ['Sikhism', TOPIC + 'sikhism'],
-    ['Sufism', TOPIC + 'sufism'], ['Taoism', TOPIC + 'taoism']]},
+    ['Sufism', TOPIC + 'sufism'], ['Taoism', TOPIC + 'taoism'],
+    ['Intuition', TOPIC + 'intuition']]},
   {name: 'Focus & work', items: [['Focus & productivity', 'focus'], ['ADHD & neurodivergence', 'adhd'], ['Motivation', 'motivation'], ['Work stress', 'burnout/work-stress'], ['Creativity', TOPIC + 'creativity'],
-    ['Leadership', TOPIC + 'leadership']]},
+    ['Leadership', TOPIC + 'leadership'],
+    ['Deep work', 'focus/deep-work'], ['Flow state', 'focus/flow-state'], ['Concentration', 'focus/concentration']]},
   {name: 'Grief & low mood', items: [['Depression & low mood', 'depression'], ['Grief & loss', 'grief'], ['Anger', 'anger'], ['Loneliness', 'loneliness'], ['Joy & contentment', 'joy']]},
   {name: 'Made for you', items: [['BIPOC', 'bipoc'], ['Healthcare workers', 'first-responders/healthcare-workers'], ['LGBTQIA+', 'lgbtqia'], ['First responders', 'first-responders'],
     ['Veterans', 'first-responders/veterans']]},
   {name: 'Mornings & daily habits', items: [['Mornings', 'morning'], ['Journaling', 'journaling'], ['Setting intentions', 'morning/intention-setting'], ['On your commute', 'morning/on-your-commute']]},
+  {name: 'Nervous system', items: [['Nervous system', 'nervous-system'], ['Vagus nerve', 'nervous-system/vagus-nerve'], ['Lowering cortisol', 'nervous-system/lowering-cortisol'], ['Emotional regulation', 'nervous-system/emotional-regulation'], ['Slower heart rate', 'nervous-system/slower-heart-rate'], ['Heart rate variability (HRV)', 'nervous-system/hrv'], ['Grounding', 'calm/grounding']]},
   {name: 'Pain & illness', items: [['Pain', 'chronic-pain'], ['Migraine', 'chronic-pain/migraine'], ['Fibromyalgia', 'chronic-pain/fibromyalgia'], ['Cancer', 'chronic-illness/cancer'],
-    ['Long covid', 'chronic-illness/long-covid'], ['All long-term conditions', 'chronic-illness'], ['Heart rate (HRV)', 'nervous-system/hrv'], ['Massage, sauna & self-care', 'sports-recovery']]},
+    ['Long covid', 'chronic-illness/long-covid'], ['All long-term conditions', 'chronic-illness'], ['Heart rate (HRV)', 'nervous-system/hrv'], ['Massage, sauna & self-care', 'sports-recovery'],
+    ['Chronic fatigue', 'chronic-illness/chronic-fatigue'], ['Gut health', 'chronic-illness/gut-health'], ['Blood pressure', 'chronic-illness/lower-blood-pressure']]},
   {name: 'Relationships', items: [['All relationships', 'relationships'], ['Boundaries', 'relationships/boundaries'], ['Breakups & heartbreak', 'relationships/heartbreak'], ['Communication', 'relationships/communication'],
-    ['Divorce', 'relationships/divorce'], ['Intimacy & sex', 'relationships/intimacy'], ['People pleasing', 'relationships/people-pleasing']]},
+    ['Divorce', 'relationships/divorce'], ['Intimacy & sex', 'relationships/intimacy'], ['People pleasing', 'relationships/people-pleasing'],
+    ['Attachment styles', 'relationships/attachment-styles'], ['Loneliness', 'loneliness']]},
   {name: 'Self-worth & growth', items: [['Confidence & self-worth', 'confidence'], ['Forgiveness', 'forgiveness'], ['Gratitude', 'gratitude'], ['Letting go', 'letting-go'], ['Manifestation', 'manifestation'],
     ['Patience', 'patience'], ['Self-love & compassion', 'self-love']]},
   {name: 'Sleep', items: [['Everything for sleep', 'sleep'], ['Can’t sleep (insomnia)', 'sleep/insomnia'], ['Sleep meditations', 'sleep/sleep-meditations'], ['Sleep music', 'sleep/sleep-music'],
-    ['Sleep stories', 'sleep/sleep-stories'], ['Nightmares', 'sleep/nightmares'], ['Dream yoga', TECH + 'lucid-dreaming/dream-yoga'], ['Body clock', 'sleep/circadian-rhythm']]},
-  {name: 'Trauma & healing', items: [['Trauma & PTSD', 'trauma'], ['Inner child', 'inner-child'], ['Shadow work', 'shadow-work'], ['Somatic healing', 'somatic'], ['Vagus nerve', 'nervous-system/vagus-nerve']]},
+    ['Sleep stories', 'sleep/sleep-stories'], ['Nightmares', 'sleep/nightmares'], ['Dream yoga', TECH + 'lucid-dreaming/dream-yoga'], ['Body clock', 'sleep/circadian-rhythm'],
+    ['Yoga nidra', 'yoga-nidra'], ['ASMR', 'nature-sounds/asmr']]},
+  {name: 'Trauma & healing', items: [['Trauma & PTSD', 'trauma'], ['Inner child', 'inner-child'], ['Shadow work', 'shadow-work'], ['Somatic healing', 'somatic'], ['Vagus nerve', 'nervous-system/vagus-nerve'],
+    ['Complex PTSD', 'trauma/cptsd'], ['Dissociation', 'trauma/dissociation'], ['Reparenting', 'inner-child/reparenting']]},
   {name: 'Women’s health', items: [['Hormones & periods', 'hormones'], ['Endometriosis', 'hormones/endometriosis'], ['PCOS', 'hormones/pcos'], ['Menopause', 'menopause'], ['Pregnancy', 'pregnancy'],
-    ['Fertility', 'pregnancy/fertility'], ['After birth', 'pregnancy/postpartum']]},
+    ['Fertility', 'pregnancy/fertility'], ['After birth', 'pregnancy/postpartum'],
+    ['PMS', 'hormones/pms'], ['Perimenopause', 'menopause/perimenopause'], ['Hot flashes', 'menopause/hot-flashes']]},
   {cap: 'People'},
   {name: 'Groups', items: [['Find a group', '?view=groups', 'Groups are in the app; here’s how'], ['What is a group meditation?', HELPDESK + 'articles/67000665058'],
     ['Join or leave a group', HELPDESK + 'articles/67000664785'], ['Start a group meditation', HELPDESK + 'articles/67000665064'], ['Community guidelines', HELPDESK + 'articles/67000664720']]},
@@ -906,6 +931,7 @@ function buildSide(){
   const find = $('input', 'sidefind'); find.type = 'search'; find.placeholder = 'Find anything…'; find.setAttribute('aria-label', 'Find anything in the menu');
   const now = link('onnow', location.pathname, null); now.append($('i'), $('span', '', 'Live now')); now.id = 'onnow';
   const nav = $('nav'), res = $('div'); nav.setAttribute('aria-label', 'Whole site'); res.hidden = true;
+  const pop = $('ul', 'sub'); pop.append(...POPULAR.map(i => sideLink(i))); nav.append($('p', 'sidecap', 'Popular'), pop);
   let n = 0;
   NAV.forEach(s => {
     if (s.cap) { nav.append($('p', 'sidecap', s.cap)); return; }
