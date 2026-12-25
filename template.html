@@ -90,8 +90,8 @@ h2 .dot{width:9px;height:9px;border-radius:50%;background:var(--live);animation:
 .more{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;text-align:left}
 .dw{padding:0 14px 6px;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
 .desc.open{display:block;-webkit-line-clamp:unset;overflow:visible;white-space:pre-line;overflow-wrap:anywhere}
-.tabs{display:flex;gap:6px;margin:18px 0 0;background:#efeae3;border-radius:14px;padding:5px;max-width:620px}
-.tab{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:6px 10px;border-radius:10px;text-decoration:none;font-weight:600;font-size:15px;line-height:1.2}
+.tabs{display:flex;gap:6px;margin:18px 0 0;background:#efeae3;border-radius:14px;padding:5px;width:max-content}
+.tab{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:6px 22px;border-radius:10px;text-decoration:none;font-weight:600;font-size:15px;line-height:1.2}
 .tab.on{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.14);color:var(--accent)}
 .tab:focus-visible,.topic:focus-visible,.go:focus-visible,.jump a:focus-visible,.tname:focus-visible,.back:focus-visible{outline:3px solid #7fb3a2;outline-offset:1px}
 input.big{display:block;width:100%;max-width:620px;margin:18px 0 0;padding:13px 20px;font-size:17px}
@@ -497,7 +497,7 @@ function render(){
     r1.append(b);
   });
   const r0 = $('div', 'row');
-  const mb = $('button', 'menubtn', 'Browse A–Z'); mb.setAttribute('aria-haspopup', 'dialog'); mb.onclick = openMenu;
+  const mb = $('button', 'menubtn', '☰ Browse A–Z'); mb.setAttribute('aria-haspopup', 'dialog'); mb.onclick = openMenu;
   r0.append(mb);
   if (topic) {
     const b = $('button', 'chip picked', topic.name + ' ✕'); b.setAttribute('aria-label', 'Showing ' + topic.name + '. Show all topics');
@@ -999,7 +999,8 @@ function renderLibrary(){
     groupsPage();
   } else if (t) topicPage(t); else findPage();
 }
-[['live', 'Live sessions', location.pathname], ['library', 'Recordings & courses', '?view=library'], ['teachers', 'Teachers', '?view=teachers']].forEach(([v, name, href]) => {
+// Only the live list has a tab; every other section is in the sidebar.
+[['live', 'Live sessions', location.pathname]].forEach(([v, name, href]) => {
   const a = link('tab' + (v === VIEW ? ' on' : ''), href, name); if (v === VIEW) a.setAttribute('aria-current', 'page');
   document.getElementById('tabs').append(a);
 });
