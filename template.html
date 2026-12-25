@@ -31,26 +31,14 @@ header p{margin:0;color:var(--muted)}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .chip .c{opacity:.6;margin-left:4px;font-size:12px}
 input[type=search]{margin-left:auto;min-width:200px;flex:0 1 260px;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;background:#fff}
-.menubtn{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:999px;padding:7px 16px;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer}
 .picked{background:#e4eeea;border-color:#b9d1c8;font-weight:600}
 .menu{position:fixed;inset:0 auto 0 0;margin:0;padding:0;border:0;width:min(330px,86vw);max-width:none;height:100%;max-height:none;background:#fff;color:var(--ink);box-shadow:0 0 40px rgba(0,0,0,.25);overflow-y:auto;overscroll-behavior:contain}
 .menu::backdrop{background:rgba(29,27,25,.45)}
 .menu[open]{animation:slide .18s ease-out}
 @keyframes slide{from{transform:translateX(-100%)}}
 @media (prefers-reduced-motion:reduce){.menu[open]{animation:none}}
-.menuhead{position:sticky;top:0;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 10px 10px 20px;border-bottom:1px solid var(--line)}
-.menuhead h2{margin:0;font-size:18px}
 .close{border:0;background:none;width:44px;height:44px;font-size:20px;line-height:1;cursor:pointer;color:var(--ink);border-radius:50%}
-.menu nav{padding:8px 0 4px}
-.item{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:8px 20px 8px 48px;border:0;background:none;font:inherit;font-size:16px;color:var(--ink);text-align:left;cursor:pointer;position:relative}
-.item.all{padding-left:20px;font-weight:650;border-bottom:1px solid var(--line);margin-bottom:6px}
-.item .ltr{position:absolute;left:20px;color:var(--accent);font-weight:700}
-.item .c{color:var(--muted);font-size:13px}
-.item.none{color:var(--muted)}
-.item:hover{background:var(--bg)}
-.item.on{background:#e4eeea;font-weight:650}
-.menunote{margin:0;padding:10px 20px 28px;color:var(--muted);font-size:13px}
-.menubtn:focus-visible,.close:focus-visible,.item:focus-visible,.chip:focus-visible{outline:3px solid #7fb3a2;outline-offset:-1px}
+.close:focus-visible,.chip:focus-visible{outline:3px solid #7fb3a2;outline-offset:-1px}
 .panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:14px 0 0;font-size:14px}
 .panel h2{margin:0 0 4px;font-size:18px}
 .panel .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
@@ -90,10 +78,7 @@ h2 .dot{width:9px;height:9px;border-radius:50%;background:var(--live);animation:
 .more{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;text-align:left}
 .dw{padding:0 14px 6px;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
 .desc.open{display:block;-webkit-line-clamp:unset;overflow:visible;white-space:pre-line;overflow-wrap:anywhere}
-.tabs{display:flex;gap:6px;margin:18px 0 0;background:#efeae3;border-radius:14px;padding:5px;width:max-content}
-.tab{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:6px 22px;border-radius:10px;text-decoration:none;font-weight:600;font-size:15px;line-height:1.2}
-.tab.on{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.14);color:var(--accent)}
-.tab:focus-visible,.topic:focus-visible,.go:focus-visible,.jump a:focus-visible,.tname:focus-visible,.back:focus-visible{outline:3px solid #7fb3a2;outline-offset:1px}
+.topic:focus-visible,.go:focus-visible,.jump a:focus-visible,.tname:focus-visible,.back:focus-visible{outline:3px solid #7fb3a2;outline-offset:1px}
 input.big{display:block;width:100%;max-width:620px;margin:18px 0 0;padding:13px 20px;font-size:17px}
 .jump{position:sticky;top:0;z-index:4;background:var(--bg);display:flex;flex-wrap:wrap;gap:2px;padding:8px 0;margin-top:10px;border-bottom:1px solid var(--line)}
 .jump a{min-width:34px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:8px;text-decoration:none;font-weight:650;color:var(--accent)}
@@ -188,17 +173,15 @@ footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid va
 <div class="topbar" id="topbar"></div>
 <header>
   <h1 id="h1">Every Insight Timer live session</h1>
-  <p id="intro">All upcoming lives in one place, not just the featured ones. Tap a session to open it on Insight Timer. Times are in your time zone (<span id="tz"></span>).</p>
+  <p id="intro">All upcoming lives in one place. Tap a session to open it on Insight Timer. Times are in your time zone (<span id="tz"></span>).</p>
   <p class="unoff">Unofficial list. Not affiliated with or endorsed by Insight Timer.</p>
 </header>
-<nav class="tabs" id="tabs" aria-label="Sections"></nav>
 <div id="stale"></div>
 <div id="panel"></div>
 <div class="controls" id="controls"></div>
 <main id="out"></main>
 <main class="lib" id="lib" hidden></main>
 <dialog class="menu" id="sidemenu" aria-labelledby="sideh"></dialog>
-<dialog class="menu" id="menu" aria-labelledby="menuh"></dialog>
 <footer>
   Unofficial list. Not affiliated with or endorsed by Insight Timer. Sessions open and play on insighttimer.com.
   Town positions from <a href="https://www.geonames.org">GeoNames</a> (CC BY 4.0). Updates about every 30 minutes; last update <span id="upd"></span>.
@@ -449,41 +432,6 @@ function setUrl(){
   try { history.replaceState(null, '', u.length ? '?' + u.join('&') : location.pathname); } catch (e) {}
   markSide(u.join('&'));
 }
-// A choice in the menu starts afresh; the buttons then narrow it down.
-function choose(m){
-  topic = m && m.slug ? m : null;
-  filter = m && m.type ? m.type : 'ALL'; sub = 'all';
-  setUrl(); renderPanel(); render();
-}
-const chosen = m => m ? (m.slug ? topic === m : !topic && filter === m.type) : !topic && filter === 'ALL';
-const menu = document.getElementById('menu');
-function openMenu(){
-  const evs = current(Date.now()).filter(inLang);
-  menu.textContent = '';
-  const head = $('div', 'menuhead'), title = $('h2', '', 'Browse A to Z'), x = $('button', 'close', '✕');
-  title.id = 'menuh'; x.setAttribute('aria-label', 'Close menu'); x.onclick = () => menu.close();
-  head.append(title, x);
-  const nav = $('nav');
-  const item = (m, name, n) => {
-    const b = $('button', 'item' + (m ? '' : ' all') + (chosen(m) ? ' on' : ''));
-    if (chosen(m)) b.setAttribute('aria-current', 'true');
-    b.append($('span', '', name), $('span', 'c', n ? String(n) : 'none now'));
-    if (!n) b.classList.add('none');
-    b.onclick = () => { menu.close(); choose(m); window.scrollTo(0, 0); document.querySelector('.menubtn').focus({preventScroll: true}); };
-    return b;
-  };
-  nav.append(item(null, 'All sessions', evs.length));
-  let letter = '';
-  MENU.forEach(m => {
-    const n = evs.filter(m.test).length;
-    const b = item(m, m.name, n);
-    if (m.name[0] !== letter) { letter = m.name[0]; const l = $('span', 'ltr', letter); l.setAttribute('aria-hidden', 'true'); b.prepend(l); }
-    nav.append(b);
-  });
-  menu.append(head, nav, $('p', 'menunote', 'Numbers are live sessions in the next few days. Topics go by the words teachers use in their titles and descriptions.'));
-  menu.showModal(); menu.scrollTop = 0;
-}
-menu.addEventListener('click', e => { if (e.target === menu) menu.close(); });   // a tap outside the menu
 function render(){
   const now = Date.now();
   const all = current(now), evs = topic ? all.filter(topic.test) : all;
@@ -497,8 +445,6 @@ function render(){
     r1.append(b);
   });
   const r0 = $('div', 'row');
-  const mb = $('button', 'menubtn', '☰ Browse A–Z'); mb.setAttribute('aria-haspopup', 'dialog'); mb.onclick = openMenu;
-  r0.append(mb);
   if (topic) {
     const b = $('button', 'chip picked', topic.name + ' ✕'); b.setAttribute('aria-label', 'Showing ' + topic.name + '. Show all topics');
     b.onclick = () => { topic = null; setUrl(); render(); };
@@ -508,12 +454,12 @@ function render(){
   if (lt && !teacher) r0.append(link('chip', libUrl(lt), 'Recordings: ' + lt.n + ' →'));
   const s = $('input'); s.type = 'search'; s.placeholder = 'Search title or teacher…'; s.value = q;
   s.oninput = () => { q = s.value; draw(); };
-  r0.append(s);
   [['any','Any time'],['hour','Next hour'],['evening','This evening'],['morning','Tomorrow morning']].forEach(([k, t]) => {
     const b = $('button', 'chip small' + (when === k ? ' on' : ''), t);
     b.onclick = () => { when = k; setUrl(); render(); };
     r2.append(b);
   });
+  r2.append(s);
   const r3 = $('div', 'row');
   const lc = {}; all.forEach(e => { const l = langOf(e); lc[l] = (lc[l] || 0) + (!topic || topic.test(e) ? 1 : 0); });
   const others = Object.keys(lc).filter(l => l !== 'en');
@@ -525,7 +471,8 @@ function render(){
       r3.append(b);
     });
   }
-  ctr.append(r0, r1);
+  if (r0.children.length) ctr.append(r0);
+  ctr.append(r1);
   if (SUBS[filter]) {
     const rs = $('div', 'row'), sc = {};
     evs.filter(e => label(e.k) === filter).forEach(e => (e.g || []).forEach(g => { sc[g] = (sc[g] || 0) + 1; }));
@@ -1042,11 +989,6 @@ function renderLibrary(){
     groupsPage();
   } else if (t) topicPage(t); else findPage();
 }
-// Only the live list has a tab; every other section is in the sidebar.
-[['live', 'Live sessions', location.pathname]].forEach(([v, name, href]) => {
-  const a = link('tab' + (v === VIEW ? ' on' : ''), href, name); if (v === VIEW) a.setAttribute('aria-current', 'page');
-  document.getElementById('tabs').append(a);
-});
 if (teacherName) { document.title = teacherName + ' – live sessions on Insight Timer'; document.getElementById('h1').textContent = teacherName + "'s live sessions"; }
 else if (filter === 'Yoga') { document.title = 'Every Insight Timer live yoga class – unofficial list'; }
 if (VIEW === 'live') document.getElementById('tz').textContent = Intl.DateTimeFormat().resolvedOptions().timeZone || 'local';
