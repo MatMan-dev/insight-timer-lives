@@ -93,7 +93,6 @@ input.big{display:block;width:100%;max-width:620px;margin:18px 0 0;padding:13px 
 .tname:hover{border-color:var(--accent)}
 .tname .c{color:var(--live);font-size:12.5px;font-weight:600;white-space:nowrap}
 .back{display:inline-block;margin:18px 0 0;padding:8px 0;color:var(--accent);font-weight:600;text-decoration:none}
-.lib h2.name{font-size:28px;margin:4px 0 0}
 .lib h3{font-size:17px;margin:24px 0 10px}
 .go{display:inline-flex;align-items:center;min-height:46px;padding:8px 18px;border-radius:12px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;font-size:15.5px}
 .go.alt{background:#fff;color:var(--accent);border:1px solid var(--accent)}
@@ -152,15 +151,10 @@ a.sec[aria-current]{background:#e4eeea;color:var(--accent)}
 .sub a .out{color:var(--muted);font-size:13px}
 .sub a[aria-current]{background:#e4eeea;color:var(--accent);font-weight:650}
 .found{margin-left:0;border:0}
-.side nav .sub,.menu nav .sub{display:flex;flex-wrap:wrap;gap:8px;margin:4px 14px 14px;border:0}
-.side nav .sub[hidden],.menu nav .sub[hidden]{display:none}
-.side nav .sub a,.menu nav .sub a{min-height:40px;padding:7px 14px;gap:0 6px;border-radius:999px;background:#eaf1ee;font-size:15px}
-.side nav .sub a:hover,.menu nav .sub a:hover{background:#d9e7e1}
-.side nav .sub a[aria-current],.menu nav .sub a[aria-current]{background:var(--accent);color:#fff}
-.side nav .sub small,.menu nav .sub small{display:none}
-.side nav .quick,.menu nav .quick{gap:7px;margin:8px 14px 10px}
-.side nav .quick a,.menu nav .quick a{min-height:38px;padding:5px 13px;font-weight:600}
-.side nav .topics a,.menu nav .topics a{background:none;border:1px solid #c5d8d0;font-weight:400}
+.quick{margin:0;border:0}
+.quick a{min-height:44px;padding:8px 18px;font-size:16px;font-weight:600}
+.quick.popular{margin:8px 0;padding:8px 0;border:solid var(--line);border-width:1px 0}
+.quick.popular a{font-weight:400}
 .sideline{margin:14px 18px;border:0;border-top:1px solid var(--line)}
 .sidenote{margin:12px 18px 90px;color:var(--muted);font-size:13px}
 .crisis{display:block;margin:16px 14px 0;padding:11px 14px;border:1px solid #eab5aa;border-radius:12px;font-size:14.5px;font-weight:600;text-decoration:none}
@@ -168,6 +162,7 @@ a.sec[aria-current]{background:#e4eeea;color:var(--accent)}
 .steps{margin:10px 0 0;padding-left:24px;max-width:620px}
 .steps li{padding:5px 0;font-size:16px}
 @media (min-width:1080px){
+  .quick a{min-height:38px;padding-block:6px}
   .side{display:block;position:fixed;inset:0 auto 0 0;width:300px;overflow-y:auto;background:#fff;border-right:1px solid var(--line);z-index:10}
   body.haside .wrap{margin-left:300px;max-width:1180px}
   .topbar,.sidebtn.float{display:none}
@@ -195,7 +190,7 @@ footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid va
 <dialog class="menu" id="sidemenu" aria-labelledby="sideh"></dialog>
 <footer>
   Unofficial list. Not affiliated with or endorsed by Insight Timer. Sessions open and play on insighttimer.com.
-  Town positions from <a href="https://www.geonames.org">GeoNames</a> (CC BY 4.0). Updates about every 30 minutes; last update <span id="upd"></span>.
+  <span id="towncredit">Town positions from <a href="https://www.geonames.org">GeoNames</a> (CC BY 4.0).</span> Updates about every 30 minutes; last update <span id="upd"></span>.
 </footer>
 </div>
 <script>
@@ -583,7 +578,9 @@ function teacherRow(u, name){
   if (e) a.append($('span', 'c', e.s <= Date.now() ? 'On now' : 'Live ' + dayShort(e.s) + fmtTime(e.s)));
   return a;
 }
-// ---- Teachers near you. Towns come from the teachers' own Insight Timer profiles; the visitor's town stays
+// ---- Teachers near you: switched off until it's ready for visitors. Set this to true to bring it back.
+const NEAR_ON = false;
+// Towns come from the teachers' own Insight Timer profiles; the visitor's town stays
 // in their browser and is only passed on if they tap through to Insight Timer's own page for that area. ----
 const PLACES = DATA.places || {};   // teacher: [town, latitude, longitude]
 // These two must match places.mjs, which names the files in places/.
@@ -757,7 +754,7 @@ function findPage(){
   const show = () => {
     res.textContent = ''; const ql = s.value.trim();
     if (!words(ql).length) {
-      if (forTeachers) { res.append(nearBox(), $('p', 'hint', TEACHERS.length + ' teachers who have been on the live list. Insight Timer has many more.')); byLetter(res, TEACHERS, t => teacherRow(t.u, t.name)); }
+      if (forTeachers) { if (NEAR_ON) res.append(nearBox()); res.append($('p', 'hint', TEACHERS.length + ' teachers who have been on the live list. Insight Timer has many more.')); byLetter(res, TEACHERS, t => teacherRow(t.u, t.name)); }
       else byLetter(res, LIBRARY.map(t => ({name: t.n, t})), x => topicTile(x.t));
       return;
     }
@@ -787,9 +784,8 @@ function findPage(){
 }
 const liveCard = e => { const now = Date.now(), st = status(e, now); return card(e, e.s <= now || st === 'live', st); };
 function topicPage(t){
-  libPage.append(link('back', '?view=library', '← All topics'), $('h2', 'name', t.n));
+  libPage.append(link('back', '?view=library', '← All topics'));
   if (t.h) libPage.append(helpBox());
-  libPage.append(nearBox(t));
   let pick = (t.k || []).find(k => k[1] === P.get('kind')) || null;
   const kinds = $('div', 'row'), go = $('div');
   const draw = () => {
@@ -813,6 +809,7 @@ function topicPage(t){
     libPage.append(list('grid', all.slice(0, 8).map(liveCard)));
     if (all.length > 8 && t.l) { const p = $('p'); p.append(link('go alt', t.l.startsWith('type:') ? '?type=' + t.l.slice(5).toLowerCase() : '?topic=' + t.l, 'See all ' + all.length + ' live sessions')); libPage.append(p); }
   } else libPage.append($('p', 'hint', 'None in the next few days. New ones appear here as teachers add them.'));
+  if (NEAR_ON) libPage.append(nearBox(t));
   libPage.append(link('back', '?view=library', '← All topics'));
 }
 // ---- The whole-site menu: everything Insight Timer offers, in menus and sub-menus. ----
@@ -829,7 +826,8 @@ const POPULAR = [['Sleep', 'sleep'], ['Anxiety', 'anxiety'], ['Stress', 'stress'
 const NAV = [
   {name: 'Live sessions', items: [['Everything, live now first', ''], ['In the next hour', '?when=hour'], ['This evening', '?when=evening'], ['Tomorrow morning', '?when=morning'], ['Live meditation', '?type=meditation'],
     ['Live yoga', '?type=yoga'], ['Live music', '?type=music'], ['Live talks', '?type=talk'], ['Live tai chi', '?type=taichi'], ['Live Pilates', '?type=pilates'],
-    ['Live sleep sessions', '?topic=sleep'], ['Replays', IT + 'events/replays']]},
+    ['Live sleep sessions', '?topic=sleep'], ['Live chanting', '?topic=chanting', 'Mantras and kirtan'], ['Live drumming', '?topic=drumming'], ['Live qigong', '?topic=qigong'],
+    ['Live tarot & oracle', '?topic=tarot'], ['Replays', IT + 'events/replays']]},
   {cap: 'Things to do'},
   {name: 'Breathwork', items: [['All breathwork', 'breathwork'], ['Box breathing', 'breathwork/box-breathing'], ['4-7-8 breathing', 'breathwork/4-7-8-breathing'], ['Belly breathing', 'breathwork/diaphragmatic-breathing'],
     ['Pranayama', 'breathwork/pranayama'], ['Wim Hof method', 'breathwork/wim-hof-method'],
@@ -853,7 +851,7 @@ const NAV = [
     ['Spiritual retreats', IT + 'retreats/spirituality']]},
   {name: 'Talks & stories', items: [['Interviews', TOPIC + 'interviews'], ['Lectures', TOPIC + 'lectures'], ['Podcasts & stories', TOPIC + 'podcasts'], ['Poems', TOPIC + 'poems'], ['Readings', TOPIC + 'readings'],
     ['Sleep stories', 'sleep/sleep-stories'], ['Live talks', '?type=talk']]},
-  {name: 'Teachers', items: [['Near you, or by name', '?view=teachers'], ['Every teacher', IT + 'meditation-teachers'], ['For therapists', IT + 'therapists'], ['Become a teacher', IT + 'meditation-teachers/join']]},
+  {name: 'Teachers', items: [[NEAR_ON ? 'Near you, or by name' : 'Find by name', '?view=teachers'], ['Every teacher', IT + 'meditation-teachers'], ['For therapists', IT + 'therapists'], ['Become a teacher', IT + 'meditation-teachers/join']]},
   {name: 'Therapy exercises', items: [['CBT: thought record', TECH + 'cbt/thought-record-practice'], ['ACT: leaves on a stream', TECH + 'act/leaves-on-a-stream'], ['DBT: self-soothing', TECH + 'dbt/self-soothing-practice'],
     ['IFS: talking to your parts', TECH + 'ifs/parts-dialogue-practice'], ['Self-hypnosis', TECH + 'hypnotherapy/self-hypnosis'], ['EMDR', 'trauma/emdr'],
     ['Every technique, A to Z', IT + 'techniques']]},
@@ -950,7 +948,7 @@ function buildSide(){
     b.onclick = () => { const shut = b.getAttribute('aria-expanded') === 'true'; keepSec(shut ? '' : s.name); showSec(); if (!shut) b.scrollIntoView({block: 'nearest'}); };
     ul.onclick = e => { if (e.target.closest('a')) keepSec(s.name); };
     nav.append(b, ul);
-    if (s.name === 'Live sessions') nav.append(quick('', FEATURES, 'Features'), quick(' topics', POPULAR, 'Popular topics'));
+    if (s.name === 'Live sessions') nav.append(quick('', FEATURES, 'Features'), quick(' popular', POPULAR, 'Popular topics'));
   });
   const crisis = link('crisis', IT + 'help-now', 'In crisis? Find someone to talk to now ↗', true);
   find.oninput = () => {
@@ -1046,10 +1044,10 @@ function renderLibrary(){
   libPage.hidden = false; libPage.textContent = '';
   ['panel', 'controls', 'out', 'stale'].forEach(id => { document.getElementById(id).hidden = true; });
   const t = VIEW === 'library' && LIBRARY.find(t => t.s === P.get('need'));
-  const name = t ? t.n : VIEW === 'teachers' ? 'Find a teacher' : 'Find something for how you feel';
+  const name = t ? t.n : VIEW === 'teachers' ? 'Find a teacher' : 'All topics, A to Z';
   document.title = name + ' – unofficial Insight Timer guide';
-  document.getElementById('h1').textContent = VIEW === 'teachers' ? 'Find a teacher' : 'Insight Timer’s library, made simple';
-  document.getElementById('intro').textContent = VIEW === 'teachers' ? 'Find who’s closest to you, search by name, or browse A to Z. Tap a teacher to see their next live sessions.' : 'Pick a topic, choose how long you’ve got, and go straight to it on Insight Timer. Similar topics are together, so there’s one place to look.';
+  document.getElementById('h1').textContent = t ? t.n : VIEW === 'teachers' ? 'Find a teacher' : 'All topics, A to Z';
+  document.getElementById('intro').textContent = VIEW === 'teachers' ? (NEAR_ON ? 'Find who’s closest to you, search' : 'Search') + ' by name, or browse A to Z. Tap a teacher to see their next live sessions.' : t ? 'Choose what kind and how long, and go straight to it on Insight Timer.' : 'Pick a topic, choose how long you’ve got, and go straight to it on Insight Timer.';
   if (VIEW === 'groups') {
     document.title = 'Find a group – unofficial Insight Timer guide';
     document.getElementById('h1').textContent = 'Find a group';
@@ -1072,6 +1070,7 @@ function renderLibrary(){
 if (teacherName) { document.title = teacherName + ' – live sessions on Insight Timer'; document.getElementById('h1').textContent = teacherName + "'s live sessions"; }
 else if (filter === 'Yoga') { document.title = 'Every Insight Timer live yoga class – unofficial list'; }
 if (VIEW === 'live') document.getElementById('tz').textContent = Intl.DateTimeFormat().resolvedOptions().timeZone || 'local';
+document.getElementById('towncredit').hidden = !NEAR_ON;
 document.getElementById('upd').textContent = new Date(DATA.updated).toLocaleString([], {weekday:'short', hour:'2-digit', minute:'2-digit'});
 if (Date.now() - DATA.updated > 3 * 36e5) {
   const st = $('div', 'stale', '⚠️ This list hasn\'t updated since ' + new Date(DATA.updated).toLocaleString([], {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) + '. Sessions may have changed, so check the Insight Timer app to be sure.');
