@@ -20,6 +20,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
 a{color:inherit}
 .wrap{max-width:1180px;margin:0 auto;padding:28px 18px 60px}
+header h1 a{color:inherit;text-decoration:none}
 header h1{font-size:clamp(24px,4vw,34px);line-height:1.15;margin:0 0 6px;letter-spacing:-.01em}
 header p{margin:0;color:var(--muted)}
 .stale{background:#fff4e5;border:1px solid #f0c27b;border-radius:10px;padding:10px 14px;margin:14px 0 0;font-size:14px}
@@ -135,6 +136,7 @@ input.big{display:block;width:100%;max-width:620px;margin:18px 0 0;padding:13px 
 .sidehead h2{margin:0;font-size:18px}
 .sidefind{display:block;width:calc(100% - 28px)!important;min-width:0!important;margin:8px 14px 10px!important;min-height:44px;font-size:16px!important}
 .onnow{display:flex;align-items:center;gap:10px;min-height:48px;margin:0 14px 6px;padding:8px 14px;border-radius:12px;background:#fdeeea;color:#a92517;font-weight:650;text-decoration:none}
+.homelink{display:inline-flex;align-items:center;min-height:44px}
 .onnow i{width:10px;height:10px;border-radius:50%;background:var(--live);flex:none}
 .sidecap{margin:16px 18px 4px;color:var(--muted);font-size:13px;font-weight:600}
 .sec{display:flex;width:100%;align-items:center;justify-content:space-between;min-height:46px;padding:8px 18px;border:0;background:none;color:var(--ink);font:inherit;font-size:16px;font-weight:600;text-align:left;text-decoration:none;cursor:pointer}
@@ -177,7 +179,7 @@ footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid va
 <div class="wrap">
 <div class="topbar" id="topbar"></div>
 <header>
-  <h1 id="h1">Every Insight Timer live session</h1>
+  <h1 id="h1"><a href="./">Every Insight Timer live session</a></h1>
   <p id="intro">All upcoming lives in one place. Tap a session to open it on Insight Timer. Times are in your time zone (<span id="tz"></span>).</p>
   <p class="unoff">Unofficial list. Not affiliated with or endorsed by Insight Timer.</p>
 </header>
@@ -426,7 +428,8 @@ function current(now){
   return DATA.events.filter(e => keep(e) && (!teacher || e.u === teacher));
 }
 const inLang = e => lang === 'all' || langOf(e) === lang;
-// Keeps the web address in step with the choices, so a view can be bookmarked or shared.
+// The plain address is always the full live list. Choices made on the page never go into the address, so a
+// reload, a bookmark or the browser's history can't bring a filtered list back. Menu links have their own addresses.
 function setUrl(){
   if (teacher) return;
   const u = [];
@@ -434,7 +437,7 @@ function setUrl(){
   if (filter !== 'ALL') u.push('type=' + filter.toLowerCase().replace(/ /g, ''));
   if (sub !== 'all' && SUBS[filter]) u.push('sub=' + sub);
   if (when !== 'any') u.push('when=' + when);
-  try { history.replaceState(null, '', u.length ? '?' + u.join('&') : location.pathname); } catch (e) {}
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
   markSide(u.join('&'));
 }
 function render(){
@@ -816,8 +819,8 @@ function topicPage(t){
 const HELPDESK = 'https://help.insighttimer.com/support/solutions/';
 const TOPIC = IT + 'meditation-topics/', TECH = IT + 'techniques/';
 // One-tap shortcuts near the top of the menu: features first, then topics.
-// Settings has no page on Insight Timer's website, so its row says so and opens the help. Health stats have no address at all, so no row.
-const FEATURES = [['Timer', IT + 'meditation-timer', '', 'bells countdown'], ['My courses', IT + 'play/courses'], ['My groups', 'https://web.insighttimer.com/groups'], ['Settings', HELPDESK + 'folders/67000567717', 'Only in the app: help with settings', 'account notifications profile']];
+// A row must open exactly what it names. Settings, Health stats and account pages have no address that does, so they have no row.
+const FEATURES = [['Timer', IT + 'meditation-timer', '', 'bells countdown']];
 // The topics Insight Timer's own app lists as most popular.
 const POPULAR = [['Sleep', 'sleep'], ['Anxiety', 'anxiety'], ['Stress', 'stress'], ['Mornings', 'morning'], ['Breathwork', 'breathwork'], ['Yoga nidra', 'yoga-nidra'], ['Grief', 'grief'], ['ADHD', 'adhd']];
 // Two alphabetical lists: things to do, then what they help with. Keep new entries in order.
@@ -833,8 +836,8 @@ const NAV = [
   {name: 'Courses & challenges', items: [['All courses', IT + 'courses'], ['Anxiety courses', IT + 'courses/anxiety'], ['Breathwork courses', IT + 'courses/breathwork'], ['Meditation courses', IT + 'courses/meditation'],
     ['Relationship courses', IT + 'courses/relationships'], ['Sleep courses', IT + 'courses/sleep'], ['Stress courses', IT + 'courses/stress'], ['Yoga courses', IT + 'courses/yoga'],
     ['Challenges', IT + 'challenges', 'Practise over several days'], ['Playlists', IT + 'meditation-playlists', 'Recordings grouped by other members']]},
-  {name: 'Groups', items: [['Find a group', IT + 'meditation-groups'], ['My groups', 'https://web.insighttimer.com/groups'], ['What is a group meditation?', HELPDESK + 'articles/67000665058'],
-    ['Join or leave a group', HELPDESK + 'articles/67000664785'], ['Start a group meditation', HELPDESK + 'articles/67000665064'], ['Community guidelines', HELPDESK + 'articles/67000664720']]},
+  {name: 'Groups', items: [['Find a group', IT + 'meditation-groups'], ['What is a group meditation?', HELPDESK + 'articles/67000665058'],
+    ['How to join or leave a group', HELPDESK + 'articles/67000664785'], ['How to start a group meditation', HELPDESK + 'articles/67000665064'], ['Community guidelines', HELPDESK + 'articles/67000664720']]},
   {name: 'Meditation', items: [['Guided meditation', 'meditation'], ['Body scan', 'body-scan'], ['Loving kindness', 'metta'], ['Mantra', TOPIC + 'mantra'], ['Mindfulness', 'mindfulness'],
     ['Visualisation', 'visualization'], ['Vipassana', 'buddhism/vipassana'], ['Walking meditation', 'mindfulness/walking-meditation'], ['Yoga nidra', 'yoga-nidra'],
     ['Affirmations', 'affirmations'],
@@ -897,10 +900,7 @@ const NAV = [
     ['Fertility', 'pregnancy/fertility'], ['After birth (postpartum)', 'pregnancy/postpartum'],
     ['PMS', 'hormones/pms'], ['Perimenopause', 'menopause/perimenopause'], ['Hot flashes', 'menopause/hot-flashes']]},
   {line: true},
-  {name: 'App & help', items: [['Get the app', 'https://insig.ht/appDownload'], ['My subscription', IT + 'manage-subscription'], ['Timer & library help', HELPDESK + 'folders/67000567728'], ['Bookmarks, playlists & downloads', HELPDESK + 'folders/67000567674'],
-    ['Journal & statistics', HELPDESK + 'folders/67000567724'], ['Apple Watch', HELPDESK + 'folders/67000567726'], ['LG TV app', HELPDESK + 'folders/67000573373'],
-    ['MemberPlus (paid plan)', HELPDESK + 'folders/67000567665'], ['Payments & refunds', HELPDESK + 'folders/67000567675'], ['Profile & settings', HELPDESK + 'folders/67000567717'],
-    ['Help centre', 'https://help.insighttimer.com'], ['Crisis help, by country', IT + 'help-now'], ['The science', IT + 'science'], ['News', IT + 'news'], ['About Insight Timer', IT + 'about']]},
+  {name: 'Help & about', items: [['Help centre', 'https://help.insighttimer.com'], ['Crisis help, by country', IT + 'help-now'], ['The science', IT + 'science'], ['News', IT + 'news'], ['About Insight Timer', IT + 'about']]},
   {name: 'All topics', to: IT + 'meditation-topics'},
 ];
 // The site is one layer: only live sessions stay here. A topic ('sleep', 'sleep/insomnia') opens its Insight Timer page.
@@ -978,7 +978,7 @@ function buildSide(){
   const place = () => { if (wide.matches) { if (sideMenu.open) sideMenu.close(); document.getElementById('side').append(side); } else sideMenu.append(side); x.hidden = wide.matches; };
   place(); wide.addEventListener('change', place);
   const opener = cls => { const b = $('button', 'sidebtn' + cls, '☰ Menu'); b.type = 'button'; b.setAttribute('aria-haspopup', 'dialog'); b.onclick = () => { markSide(here1); sideMenu.showModal(); }; return b; };
-  const bar = document.getElementById('topbar'), fl = opener(' float'); bar.append(opener('')); fl.hidden = true; document.body.append(fl);
+  const bar = document.getElementById('topbar'), fl = opener(' float'); bar.append(opener('')); if (teacher || VIEW !== 'live') bar.append(link('homelink', location.pathname, '← All live sessions')); fl.hidden = true; document.body.append(fl);
   fl.style.display = 'none';
   new IntersectionObserver(([e]) => { fl.style.display = e.isIntersecting || wide.matches ? 'none' : ''; fl.hidden = e.isIntersecting; }).observe(bar);
   sideMenu.addEventListener('click', e => { if (e.target === sideMenu) sideMenu.close(); });
