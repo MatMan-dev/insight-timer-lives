@@ -158,6 +158,10 @@ a.sec[aria-current]{background:#e4eeea;color:var(--accent)}
 .side nav .sub a:hover,.menu nav .sub a:hover{background:#d9e7e1}
 .side nav .sub a[aria-current],.menu nav .sub a[aria-current]{background:var(--accent);color:#fff}
 .side nav .sub small,.menu nav .sub small{display:none}
+.side nav .quick,.menu nav .quick{gap:7px;margin:8px 14px 10px}
+.side nav .quick a,.menu nav .quick a{min-height:38px;padding:5px 13px;font-weight:600}
+.side nav .topics a,.menu nav .topics a{background:none;border:1px solid #c5d8d0;font-weight:400}
+.sideline{margin:14px 18px;border:0;border-top:1px solid var(--line)}
 .sidenote{margin:12px 18px 90px;color:var(--muted);font-size:13px}
 .crisis{display:block;margin:16px 14px 0;padding:11px 14px;border:1px solid #eab5aa;border-radius:12px;font-size:14.5px;font-weight:600;text-decoration:none}
 .sidebtn:focus-visible,.sec:focus-visible,.sub a:focus-visible,.onnow:focus-visible,.crisis:focus-visible{outline:3px solid #7fb3a2;outline-offset:-2px}
@@ -239,7 +243,7 @@ function status(e, now){
 }
 const P = new URLSearchParams(location.search);
 const IT = 'https://insighttimer.com/';
-const VIEW = P.get('teacher') ? 'live' : ['library', 'teachers', 'groups', 'timer', 'health'].includes(P.get('view')) ? P.get('view') : 'live';
+const VIEW = P.get('teacher') ? 'live' : ['library', 'teachers', 'groups', 'timer', 'health', 'mine'].includes(P.get('view')) ? P.get('view') : 'live';
 const HANDLES = DATA.handles || {};   // teachers' exact page names; Insight Timer's addresses are case-sensitive
 // Insight Timer has no Tai Chi or Pilates category, so these match words in the title or description.
 const TAGS = {'Tai Chi': /\b(tai[ -]?chi|taiji|t'ai chi)\b/i, 'Pilates': /\bpilates\b/i};
@@ -816,17 +820,16 @@ function topicPage(t){
 // 'sleep/insomnia' for one kind), a page here (starting ? or empty for the live list), or an Insight Timer page (https).
 const HELPDESK = 'https://help.insighttimer.com/support/solutions/';
 const TOPIC = IT + 'meditation-topics/', TECH = IT + 'techniques/';
-// One-tap shortcuts at the top of the menu: the topics Insight Timer's own app lists as most popular.
+// One-tap shortcuts near the top of the menu: features first, then topics.
+const FEATURES = [['Timer', IT + 'meditation-timer', '', 'bells countdown'], ['Health', '?view=health', '', 'heart rate hrv rem deep sleep apple health data'], ['My courses', '?view=mine&of=courses'], ['My groups', '?view=mine&of=groups'],
+  ['My teachers', '?view=mine&of=teachers', '', 'following'], ['Bookmarks', '?view=mine&of=bookmarks', '', 'saved'], ['Messages', '?view=mine&of=messages', '', 'friends inbox'], ['Settings', '?view=mine&of=settings', '', 'account notifications profile']];
+// The topics Insight Timer's own app lists as most popular.
 const POPULAR = [['Sleep', 'sleep'], ['Anxiety', 'anxiety'], ['Stress', 'stress'], ['Mornings', 'morning'], ['Breathwork', 'breathwork'], ['Yoga nidra', 'yoga-nidra'], ['Grief', 'grief'], ['ADHD', 'adhd']];
 // Two alphabetical lists: things to do, then what they help with. Keep new entries in order.
 const NAV = [
-  {cap: 'Live'},
   {name: 'Live sessions', items: [['Everything, live now first', ''], ['In the next hour', '?when=hour'], ['This evening', '?when=evening'], ['Tomorrow morning', '?when=morning'], ['Live meditation', '?type=meditation'],
     ['Live yoga', '?type=yoga'], ['Live music', '?type=music'], ['Live talks', '?type=talk'], ['Live tai chi', '?type=taichi'], ['Live Pilates', '?type=pilates'],
     ['Live sleep sessions', '?topic=sleep'], ['Replays', IT + 'events/replays']]},
-  {cap: 'Timer & health'},
-  {name: 'Timer', to: '?view=timer', also: 'meditation bells presets mixer ambient sounds countdown'},
-  {name: 'Health', to: '?view=health', also: 'heart rate hrv rem deep sleep apple health data'},
   {cap: 'Things to do'},
   {name: 'Breathwork', items: [['All breathwork', 'breathwork'], ['Box breathing', 'breathwork/box-breathing'], ['4-7-8 breathing', 'breathwork/4-7-8-breathing'], ['Belly breathing', 'breathwork/diaphragmatic-breathing'],
     ['Pranayama', 'breathwork/pranayama'], ['Wim Hof method', 'breathwork/wim-hof-method'],
@@ -834,6 +837,8 @@ const NAV = [
   {name: 'Courses & challenges', items: [['All courses', IT + 'courses'], ['Anxiety courses', IT + 'courses/anxiety'], ['Breathwork courses', IT + 'courses/breathwork'], ['Learn to meditate', IT + 'courses/meditation'],
     ['Relationship courses', IT + 'courses/relationships'], ['Sleep courses', IT + 'courses/sleep'], ['Stress courses', IT + 'courses/stress'], ['Yoga courses', IT + 'courses/yoga'],
     ['Challenges', IT + 'challenges', 'Practise over several days'], ['Playlists', IT + 'meditation-playlists', 'Recordings grouped by other members']]},
+  {name: 'Groups', items: [['Find a group', '?view=groups', 'Groups are in the app; here’s how'], ['What is a group meditation?', HELPDESK + 'articles/67000665058'],
+    ['Join or leave a group', HELPDESK + 'articles/67000664785'], ['Start a group meditation', HELPDESK + 'articles/67000665064'], ['Community guidelines', HELPDESK + 'articles/67000664720']]},
   {name: 'Meditation', items: [['Learn to meditate', 'meditation'], ['Body scan', 'body-scan'], ['Loving kindness', 'metta'], ['Mantra & repetition', TOPIC + 'mantra'], ['Mindfulness', 'mindfulness'],
     ['Visualisation', 'visualization'], ['Vipassana', 'buddhism/vipassana'], ['Walking meditation', 'mindfulness/walking-meditation'], ['Yoga nidra & deep rest', 'yoga-nidra'],
     ['Affirmations', 'affirmations'],
@@ -844,8 +849,11 @@ const NAV = [
     ['ASMR', 'nature-sounds/asmr'],
     ['528 Hz', 'calming-music/528-hz'], ['Soundscapes', 'calming-music/soundscapes']]},
   {name: 'Rest & recovery', items: [['Non-sleep deep rest', 'yoga-nidra/nsdr'], ['Restorative yoga', 'yoga/restorative-yoga'], ['Stretching', 'stretch'], ['Sports recovery', 'sports-recovery/sports-recovery'], ['Cold plunge', 'sports-recovery/cold-plunge'], ['Foam rolling', 'sports-recovery/foam-rolling'], ['Gua sha', 'sports-recovery/gua-sha'], ['Lymphatic drainage', 'sports-recovery/lymphatic-drainage'], ['Sauna', 'sports-recovery/sauna']]},
+  {name: 'Retreats', items: [['All retreats', IT + 'retreats'], ['Meditation retreats', IT + 'retreats/meditation'], ['Yoga retreats', IT + 'retreats/yoga'], ['Wellness retreats', IT + 'retreats/health-and-wellness'],
+    ['Spiritual retreats', IT + 'retreats/spirituality']]},
   {name: 'Talks & stories', items: [['Interviews', TOPIC + 'interviews'], ['Lectures', TOPIC + 'lectures'], ['Podcasts & stories', TOPIC + 'podcasts'], ['Poems', TOPIC + 'poems'], ['Readings', TOPIC + 'readings'],
     ['Sleep stories', 'sleep/sleep-stories'], ['Live talks', '?type=talk']]},
+  {name: 'Teachers', items: [['Near you, or by name', '?view=teachers'], ['Every teacher', IT + 'meditation-teachers'], ['For therapists', IT + 'therapists'], ['Become a teacher', IT + 'meditation-teachers/join']]},
   {name: 'Therapy exercises', items: [['CBT: thought record', TECH + 'cbt/thought-record-practice'], ['ACT: leaves on a stream', TECH + 'act/leaves-on-a-stream'], ['DBT: self-soothing', TECH + 'dbt/self-soothing-practice'],
     ['IFS: talking to your parts', TECH + 'ifs/parts-dialogue-practice'], ['Self-hypnosis', TECH + 'hypnotherapy/self-hypnosis'], ['EMDR', 'trauma/emdr'],
     ['Every technique, A to Z', IT + 'techniques']]},
@@ -892,14 +900,8 @@ const NAV = [
   {name: 'Women’s health', items: [['Hormones & periods', 'hormones'], ['Endometriosis', 'hormones/endometriosis'], ['PCOS', 'hormones/pcos'], ['Menopause', 'menopause'], ['Pregnancy', 'pregnancy'],
     ['Fertility', 'pregnancy/fertility'], ['After birth', 'pregnancy/postpartum'],
     ['PMS', 'hormones/pms'], ['Perimenopause', 'menopause/perimenopause'], ['Hot flashes', 'menopause/hot-flashes']]},
-  {cap: 'People'},
-  {name: 'Groups', items: [['Find a group', '?view=groups', 'Groups are in the app; here’s how'], ['What is a group meditation?', HELPDESK + 'articles/67000665058'],
-    ['Join or leave a group', HELPDESK + 'articles/67000664785'], ['Start a group meditation', HELPDESK + 'articles/67000665064'], ['Community guidelines', HELPDESK + 'articles/67000664720']]},
-  {name: 'Retreats', items: [['All retreats', IT + 'retreats'], ['Meditation retreats', IT + 'retreats/meditation'], ['Yoga retreats', IT + 'retreats/yoga'], ['Wellness retreats', IT + 'retreats/health-and-wellness'],
-    ['Spiritual retreats', IT + 'retreats/spirituality']]},
-  {name: 'Teachers', items: [['Near you, or by name', '?view=teachers'], ['Every teacher', IT + 'meditation-teachers'], ['For therapists', IT + 'therapists'], ['Become a teacher', IT + 'meditation-teachers/join']]},
-  {cap: 'Using Insight Timer'},
-  {name: 'App & help', items: [['Get the app (has the timer)', 'https://insig.ht/appDownload'], ['Timer & library help', HELPDESK + 'folders/67000567728'], ['Bookmarks & downloads', HELPDESK + 'folders/67000567674'],
+  {line: true},
+  {name: 'App & help', items: [['Get the app', 'https://insig.ht/appDownload'], ['Timer in the app', '?view=timer', 'More bells, sounds and presets'], ['Timer & library help', HELPDESK + 'folders/67000567728'], ['Bookmarks & downloads', HELPDESK + 'folders/67000567674'],
     ['Journal & statistics', HELPDESK + 'folders/67000567724'], ['Apple Watch', HELPDESK + 'folders/67000567726'], ['On your TV', HELPDESK + 'folders/67000573373'],
     ['MemberPlus (paid plan)', HELPDESK + 'folders/67000567665'], ['Payments & refunds', HELPDESK + 'folders/67000567675'], ['Profile & settings', HELPDESK + 'folders/67000567717'],
     ['Help centre', 'https://help.insighttimer.com'], ['Crisis help, by country', IT + 'help-now'], ['The science', IT + 'science'], ['News', IT + 'news'], ['About Insight Timer', IT + 'about']]},
@@ -925,6 +927,7 @@ function sideLink([name, to, note], where){
 // Everything the menu can find: its own entries, then every library topic and its smaller topics.
 let sideAll = null;
 const findList = () => sideAll || (sideAll = [
+  ...FEATURES.map(i => ({i, where: '', text: i[0] + ' ' + (i[3] || ''), name: i[0]})),
   ...NAV.filter(s => s.to != null).map(s => ({i: [s.name, s.to], where: '', text: s.name + ' ' + (s.also || ''), name: s.name})),
   ...NAV.filter(s => s.items).flatMap(s => s.items.map(i => ({i, where: s.name, text: i[0] + ' ' + (i[2] || '') + ' ' + s.name, name: i[0]}))),
   ...LIBRARY.flatMap(t => [{i: [t.n, t.s], where: 'Topic', text: t.n + ' ' + (t.a || ''), name: t.n}, ...(t.k || []).map(k => ({i: [k[0], t.s + '/' + k[1]], where: t.n, text: k[0], name: k[0]}))]),
@@ -936,9 +939,10 @@ function buildSide(){
   const find = $('input', 'sidefind'); find.type = 'search'; find.placeholder = 'Find anything…'; find.setAttribute('aria-label', 'Find anything in the menu');
   const now = link('onnow', location.pathname, null); now.append($('i'), $('span', '', 'Live now')); now.id = 'onnow';
   const nav = $('nav'), res = $('div'); nav.setAttribute('aria-label', 'Whole site'); res.hidden = true;
-  const pop = $('ul', 'sub'); pop.append(...POPULAR.map(i => sideLink(i))); nav.append($('p', 'sidecap', 'Popular'), pop);
+  const quick = (cls, items, label) => { const ul = $('ul', 'sub quick' + cls); ul.setAttribute('aria-label', label); ul.append(...items.map(i => sideLink(i))); return ul; };
   let n = 0;
   NAV.forEach(s => {
+    if (s.line) { nav.append($('hr', 'sideline')); return; }
     if (s.cap) { nav.append($('p', 'sidecap', s.cap)); return; }
     if (s.to != null) { const a = link('sec', placeUrl(s.to), s.name); a.dataset.to = s.to; nav.append(a); return; }
     const b = $('button', 'sec', s.name), ul = $('ul', 'sub'); b.type = 'button'; ul.id = 'sub' + n++;
@@ -946,6 +950,7 @@ function buildSide(){
     b.onclick = () => { const shut = b.getAttribute('aria-expanded') === 'true'; keepSec(shut ? '' : s.name); showSec(); if (!shut) b.scrollIntoView({block: 'nearest'}); };
     ul.onclick = e => { if (e.target.closest('a')) keepSec(s.name); };
     nav.append(b, ul);
+    if (s.name === 'Live sessions') nav.append(quick('', FEATURES, 'Features'), quick(' topics', POPULAR, 'Popular topics'));
   });
   const crisis = link('crisis', IT + 'help-now', 'In crisis? Find someone to talk to now ↗', true);
   find.oninput = () => {
@@ -1000,10 +1005,27 @@ const steps = (h, items) => { const o = $('ol', 'steps'); o.append(...items.map(
 const buttons = (...bs) => { const r = $('div', 'row'); r.style.marginTop = '18px'; r.append(...bs); libPage.append(r); };
 const getApp = () => link('go', 'https://insig.ht/appDownload', 'Get the app ↗', true);
 function timerPage(){
-  libPage.append($('p', 'hint', 'The timer is only in the Insight Timer app, so there’s no web page to send you to.'));
-  steps('Use the timer', ['Open the Insight Timer app and tap Timer at the bottom.', 'Swipe the bowls to pick your ending bell.', 'Tap Duration to choose how long.', 'If you like, add Ambient sounds, Interval bells or a different Starting bell.', 'Press play.']);
+  buttons(link('go', IT + 'meditation-timer', 'Open the web timer ↗', true));
+  libPage.append($('h3', '', 'Or start with a set length'));
+  buttons(...[['5 min', '5-minutes'], ['10 min', '10-minutes'], ['15 min', '15-minutes'], ['20 min', '20-minutes'], ['30 min', '30-minutes'], ['1 hour', '1-hour']].map(([n, s]) => link('go alt', IT + 'meditation-timer/' + s, n + ' ↗', true)));
+  steps('The app’s timer has more bells and sounds', ['Open the Insight Timer app and tap Timer at the bottom.', 'Swipe the bowls to pick your ending bell.', 'Tap Duration to choose how long.', 'If you like, add Ambient sounds, Interval bells or a different Starting bell.', 'Press play.']);
   libPage.append($('p', 'hint', 'Presets and Mixer are at the top of the same screen.'));
   buttons(getApp(), link('go alt', HELPDESK + 'articles/67000664724', 'Use it offline ↗', true), link('go alt', HELPDESK + 'articles/67000664786', 'Can’t hear the bells? ↗', true));
+}
+// Places in the visitor's own account. They're in the app, so each page says where to tap.
+const MENU_STEP = 'Tap the ☰ icon at the top left.', OPEN = 'Open the Insight Timer app and tap Library at the bottom.';
+const MINE = {
+  courses: ['My courses', 'Pick up a course where you left off.', [OPEN, 'Tap My Courses near the top.', 'Choose In Progress, Completed or Downloaded.'], ['Find a new course', IT + 'courses']],
+  groups: ['My groups', 'See what’s new in the groups you’ve joined.', [OPEN, MENU_STEP, 'Tap Connect, then Groups.'], ['Find a new group', '?view=groups']],
+  teachers: ['My teachers', 'The teachers you follow.', [OPEN, MENU_STEP, 'Tap Connect, then My Teachers.'], ['Find a new teacher', '?view=teachers']],
+  bookmarks: ['Bookmarks', 'The recordings you’ve saved.', [OPEN, 'Tap Bookmarks near the top.'], ['Help with bookmarks', HELPDESK + 'folders/67000567674']],
+  messages: ['Messages', 'Chat with your friends on Insight Timer.', [OPEN, MENU_STEP, 'Tap Connect, then Messages. Friends is there too.'], null],
+  settings: ['Settings', 'Change your account, reminders and notifications.', [OPEN, MENU_STEP, 'Tap Settings at the bottom.'], ['Help with settings', HELPDESK + 'folders/67000567717']],
+};
+function minePage([, , list, more]){
+  libPage.append($('p', 'hint', 'This is in your own account, so you’ll find it in the Insight Timer app.'));
+  steps('Where to tap', list);
+  buttons(getApp(), ...(more ? [link('go alt', more[1], more[0] + (goesOut(more[1]) ? ' ↗' : ''), goesOut(more[1]))] : []));
 }
 function healthPage(){
   libPage.append($('h3', '', 'What would you like to work on?'));
@@ -1014,7 +1036,7 @@ function healthPage(){
   libPage.append($('p', 'hint', 'This isn’t medical advice. If you’re worried about your heart or your sleep, talk to a doctor.'));
 }
 function groupsPage(){
-  libPage.append($('p', 'hint', 'In a group, members chat, share recordings and meditate together. Groups only work in the Insight Timer app, on iPhone, iPad and Android, so there’s no web page to send you to.'));
+  libPage.append($('p', 'hint', 'In a group, members chat, share recordings and meditate together. You’ll need the Insight Timer app, on iPhone, iPad or Android: Insight Timer says group posts can’t be made on its website.'));
   steps('See every group', ['Open the Insight Timer app and tap Library at the bottom.', 'Tap the ☰ icon at the top left.', 'Tap Connect, then Groups.', 'Tap the magnifying glass to browse, then join one you like.']);
   steps('Find a group by name', ['In the app, tap Browse at the bottom, then the search box at the top.', 'Type a name or a subject.', 'Tap the filter icon, then Groups under Community.', 'Tap Show results.']);
   buttons(getApp(), link('go alt', HELPDESK + 'articles/67000664626', 'More about groups ↗', true));
@@ -1033,6 +1055,12 @@ function renderLibrary(){
     document.getElementById('h1').textContent = 'Find a group';
     document.getElementById('intro').textContent = 'Meet people who practise the same things as you.';
     groupsPage();
+  } else if (VIEW === 'mine') {
+    const m = Object.hasOwn(MINE, P.get('of') || '') ? MINE[P.get('of')] : MINE.courses;
+    document.title = m[0] + ' – unofficial Insight Timer guide';
+    document.getElementById('h1').textContent = m[0];
+    document.getElementById('intro').textContent = m[1];
+    minePage(m);
   } else if (VIEW === 'timer' || VIEW === 'health') {
     const timer = VIEW === 'timer', h = timer ? 'Meditation timer' : 'Health';
     document.title = h + ' – unofficial Insight Timer guide';
