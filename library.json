@@ -34,7 +34,7 @@
 {"n":"Loving kindness","s":"metta","l":"lovingkindness","a":"metta compassion kindness love"},
 {"n":"Manifestation","s":"manifestation","c":"manifest","l":"manifestation","a":"manifest manifesting abundance money goals","k":[["Law of attraction","law-of-attraction"]]},
 {"n":"Menopause","s":"menopause","l":"menopause","a":"midlife women's health","k":[["Perimenopause","perimenopause"],["Hot flashes","hot-flashes"]]},
-{"n":"Mindful eating","s":"mindful-eating","m":"eating|weight loss|food","a":"eating & weight food diet binge","k":[["Emotional eating","emotional-eating"],["Intuitive eating","intuitive-eating"],["Food noise","food-noise"],["Cravings","cravings"],["Weight loss","weight-loss"],["Weight & metabolism","weight-and-metabolism"],["Intermittent fasting","intermittent-fasting"],["GLP-1","glp-1"]]},
+{"n":"Mindful eating","s":"mindful-eating","m":"eating|weight loss|food","a":"eating & weight food diet binge","k":[["Emotional eating","emotional-eating"],["Intuitive eating","intuitive-eating"],["Food noise","food-noise"],["Cravings","cravings"],["Weight loss","weight-loss"],["Intermittent fasting","intermittent-fasting"],["GLP-1","glp-1"]]},
 {"n":"Mindfulness","s":"mindfulness","l":"mindfulness","a":"mbsr present awareness","k":[["Noting","noting"],["Walking meditation","walking-meditation"],["Grounding","grounding"]]},
 {"n":"Mornings","s":"morning","c":"morning-routine","m":"mornings?|sunrise|wake up","a":"start the day daily energy","k":[["Morning routine","morning-routine"],["Wake up","wake-up"],["Intention setting","intention-setting"],["On your commute","on-your-commute"]]},
 {"n":"Motivation","s":"motivation","m":"motivat\\w*","a":"lazy energy goals"},
@@ -57,6 +57,6 @@
 {"n":"Stretching","s":"stretch","c":"","m":"stretch\\w*|mobility|posture","a":"stretching & movement exercise flexibility stiff walk run","k":[["Mobility","mobility"],["Posture","posture"],["Walking","walking"],["Running","running"]]},
 {"n":"Trauma","s":"trauma","l":"trauma","h":1,"a":"trauma & ptsd abuse flashbacks triggered","k":[["PTSD","ptsd"],["Complex PTSD (CPTSD)","cptsd"],["EMDR","emdr"],["Dissociation","dissociation"]]},
 {"n":"Visualisation","s":"visualization","m":"visuali[sz]\\w*","a":"visualization imagery guided journey"},
-{"n":"Yoga","s":"yoga","l":"type:Yoga","a":"asana flow poses stretch","k":[["Chair yoga","chair-yoga"],["Gentle yoga","yoga?pill=SPILL_14242%2CSPILL_00402"],["Hatha yoga","yoga?pill=SPILL_14242%2CSPILL_23335"],["Kundalini","kundalini"],["Restorative yoga","restorative-yoga"],["Somatic yoga","somatic-yoga"],["Vinyasa yoga","yoga?pill=SPILL_14242%2CSPILL_50232"],["Yin yoga","yin-yoga"]]},
+{"n":"Yoga","s":"yoga","l":"type:Yoga","a":"asana flow poses stretch","k":[["Chair yoga","chair-yoga"],["Gentle yoga","yoga?pill=SPILL_14242%2CSPILL_00402"],["Kundalini","kundalini"],["Restorative yoga","restorative-yoga"],["Somatic yoga","somatic-yoga"],["Yin yoga","yin-yoga"]]},
 {"n":"Yoga nidra","s":"yoga-nidra","l":"yoganidra","t":1,"a":"yoga nidra & deep rest nsdr rest relaxation","k":[["Non-sleep deep rest (NSDR)","nsdr"]]}
 ]
