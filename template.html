@@ -817,7 +817,7 @@ function topicPage(t){
 // Each entry is [name, where it goes, a second line if it needs one]. A place is a topic on this site ('sleep', or
 // 'sleep/insomnia' for one kind), a page here (starting ? or empty for the live list), or an Insight Timer page (https).
 const HELPDESK = 'https://help.insighttimer.com/support/solutions/';
-const TOPIC = IT + 'meditation-topics/', TECH = IT + 'techniques/';
+const TOPIC = IT + 'meditation-topics/', TECH = IT + 'techniques/', GROUP = IT + 'meditation-groups/';
 // One-tap shortcuts near the top of the menu: features first, then topics.
 // A row must open exactly what it names. Settings, Health stats and account pages have no address that does, so they have no row.
 const FEATURES = [['Timer', IT + 'meditation-timer', '', 'bells countdown']];
@@ -829,6 +829,12 @@ const NAV = [
     ['Live yoga', '?type=yoga'], ['Live music', '?type=music'], ['Live talks', '?type=talk'], ['Live tai chi', '?type=taichi'], ['Live Pilates', '?type=pilates'],
     ['Live sleep sessions', '?topic=sleep'], ['Live chanting', '?topic=chanting', 'Mantras and kirtan'], ['Live drumming', '?topic=drumming'], ['Live qigong', '?topic=qigong'],
     ['Live tarot & oracle', '?topic=tarot'], ['Find a teacher’s live sessions', '?view=teachers'], ['Replays', IT + 'events/replays']]},
+  {name: 'Groups', items: [['All groups', IT + 'meditation-groups', 'The public list, biggest first'], ['My groups', 'https://web.insighttimer.com/groups', 'Asks you to sign in'],
+    ['Beginner’s Mind', GROUP + 'beginner-s-mind', 'Group for questions about your practice'], ['Daily Gratitude', GROUP + 'daily-gratitude', 'Group for sharing gratitude'],
+    ['Deep Sleep', GROUP + 'deep-sleep', 'Group for sleep tips and music'], ['Insight Community', GROUP + 'insight-community', 'Group for everyone on Insight Timer'],
+    ['Loving Kindness and Compassion', GROUP + 'loving-kindness-and-compassion', 'Group for sharing this practice'], ['Relationships group', GROUP + 'relationships', 'Group for improving them, not for dating'],
+    ['How to join or leave a group', HELPDESK + 'articles/67000664785'], ['How to start a group meditation', HELPDESK + 'articles/67000665064'], ['What is a group meditation?', HELPDESK + 'articles/67000665058'],
+    ['Community guidelines', HELPDESK + 'articles/67000664720']]},
   {cap: 'Things to do'},
   {name: 'Breathwork', items: [['All breathwork', 'breathwork'], ['Box breathing', 'breathwork/box-breathing'], ['4-7-8 breathing', 'breathwork/4-7-8-breathing'], ['Belly breathing', 'breathwork/diaphragmatic-breathing'],
     ['Pranayama', 'breathwork/pranayama'], ['Wim Hof method', 'breathwork/wim-hof-method'],
@@ -836,8 +842,6 @@ const NAV = [
   {name: 'Courses & challenges', items: [['All courses', IT + 'courses'], ['Anxiety courses', IT + 'courses/anxiety'], ['Breathwork courses', IT + 'courses/breathwork'], ['Meditation courses', IT + 'courses/meditation'],
     ['Relationship courses', IT + 'courses/relationships'], ['Sleep courses', IT + 'courses/sleep'], ['Stress courses', IT + 'courses/stress'], ['Yoga courses', IT + 'courses/yoga'],
     ['Challenges', IT + 'challenges', 'Practise over several days'], ['Playlists', IT + 'meditation-playlists', 'Recordings grouped by other members']]},
-  {name: 'Groups', items: [['Find a group', IT + 'meditation-groups'], ['What is a group meditation?', HELPDESK + 'articles/67000665058'],
-    ['How to join or leave a group', HELPDESK + 'articles/67000664785'], ['How to start a group meditation', HELPDESK + 'articles/67000665064'], ['Community guidelines', HELPDESK + 'articles/67000664720']]},
   {name: 'Meditation', items: [['Guided meditation', 'meditation'], ['Body scan', 'body-scan'], ['Loving kindness', 'metta'], ['Mantra', TOPIC + 'mantra'], ['Mindfulness', 'mindfulness'],
     ['Visualisation', 'visualization'], ['Vipassana', 'buddhism/vipassana'], ['Walking meditation', 'mindfulness/walking-meditation'], ['Yoga nidra', 'yoga-nidra'],
     ['Affirmations', 'affirmations'],
@@ -946,7 +950,8 @@ function buildSide(){
     b.onclick = () => { const shut = b.getAttribute('aria-expanded') === 'true'; keepSec(shut ? '' : s.name); showSec(); if (!shut) b.scrollIntoView({block: 'nearest'}); };
     ul.onclick = e => { if (e.target.closest('a')) keepSec(s.name); };
     nav.append(b, ul);
-    if (s.name === 'Live sessions') nav.append(quick('', FEATURES, 'Features'), quick(' popular', POPULAR, 'Popular topics'));
+    if (s.name === 'Live sessions') nav.append(quick('', FEATURES, 'Features'));
+    if (s.name === 'Groups') nav.append(quick(' popular', POPULAR, 'Popular topics'));
   });
   const crisis = link('crisis', IT + 'help-now', 'In crisis? Find someone to talk to now ↗', true);
   find.oninput = () => {
