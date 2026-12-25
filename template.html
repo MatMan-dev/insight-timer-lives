@@ -148,7 +148,6 @@ a.sec[aria-current]{background:#e4eeea;color:var(--accent)}
 .sub[hidden]{display:none}
 .sub a{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 8px;min-height:42px;padding:7px 16px 7px 14px;font-size:15.5px;text-decoration:none}
 .sub a small{flex-basis:100%;color:var(--muted);font-size:13px}
-.sub a .out{color:var(--muted);font-size:13px}
 .sub a[aria-current]{background:#e4eeea;color:var(--accent);font-weight:650}
 .found{margin-left:0;border:0}
 .quick{margin:0;border:0}
@@ -457,7 +456,7 @@ function render(){
     r0.append(b);
   }
   const lt = topic ? LIBRARY.find(t => t.l === topic.slug) : filter !== 'ALL' && LIBRARY.find(t => t.l === 'type:' + filter);
-  if (lt && !teacher) r0.append(link('chip', libUrl(lt), 'Recordings: ' + lt.n + ' →'));
+  if (lt && !teacher) r0.append(link('chip', IT + 'search/' + lt.s, 'Recordings: ' + lt.n + ' ↗', true));
   const s = $('input'); s.type = 'search'; s.placeholder = 'Search title or teacher…'; s.value = q;
   s.oninput = () => { q = s.value; draw(); };
   [['any','Any time'],['hour','Next hour'],['evening','This evening'],['morning','Tomorrow morning']].forEach(([k, t]) => {
@@ -523,7 +522,6 @@ function render(){
   }
 }
 // ---- The recordings and teachers sections. Every link goes to Insight Timer's own page; nothing is copied. ----
-function libUrl(t){ return '?view=library&need=' + encodeURIComponent(t.s); }
 const libPage = document.getElementById('lib');
 const plain = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’']/g, '');
 const words = t => plain(t).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
@@ -567,7 +565,7 @@ const liveTest = t => {
 const nextLive = u => current(Date.now()).find(e => e.u === u);
 const dayShort = ms => dayKey(ms) === dayKey(Date.now()) ? '' : new Date(ms).toLocaleDateString([], {weekday: 'short'}) + ' ';
 function topicTile(t, via){
-  const a = link('topic', libUrl(t)); a.append($('b', '', t.n));
+  const a = link('topic', IT + 'search/' + t.s, null, true); a.append($('b', '', t.n));
   if (via) a.append($('span', '', 'Includes ' + via));
   else if (t.k) a.append($('span', '', t.k.slice(0, 4).map(k => k[0]).join(', ') + (t.k.length > 4 ? ' and more' : '')));
   return a;
@@ -818,8 +816,10 @@ function topicPage(t){
 const HELPDESK = 'https://help.insighttimer.com/support/solutions/';
 const TOPIC = IT + 'meditation-topics/', TECH = IT + 'techniques/';
 // One-tap shortcuts near the top of the menu: features first, then topics.
-const FEATURES = [['Timer', IT + 'meditation-timer', '', 'bells countdown'], ['Health', '?view=health', '', 'heart rate hrv rem deep sleep apple health data'], ['My courses', '?view=mine&of=courses'], ['My groups', '?view=mine&of=groups'],
-  ['My teachers', '?view=mine&of=teachers', '', 'following'], ['Bookmarks', '?view=mine&of=bookmarks', '', 'saved'], ['Messages', '?view=mine&of=messages', '', 'friends inbox'], ['Settings', '?view=mine&of=settings', '', 'account notifications profile']];
+// The ones noted "in the app" have no page on Insight Timer's website, so they open its help instead.
+const FEATURES = [['Timer', IT + 'meditation-timer', '', 'bells countdown'], ['Health', IT + 'health', '', 'heart rate hrv rem deep sleep apple health data'], ['My courses', IT + 'play/courses'], ['My groups', 'https://web.insighttimer.com/groups'],
+  ['My teachers', HELPDESK + 'folders/67000567682', 'In the app: opens help', 'following'], ['Bookmarks', HELPDESK + 'articles/67000664743', 'In the app: opens help', 'saved'],
+  ['Messages', HELPDESK + 'folders/67000567682', 'In the app: opens help', 'friends inbox'], ['Settings', HELPDESK + 'folders/67000567717', 'In the app: opens help', 'account notifications profile']];
 // The topics Insight Timer's own app lists as most popular.
 const POPULAR = [['Sleep', 'sleep'], ['Anxiety', 'anxiety'], ['Stress', 'stress'], ['Mornings', 'morning'], ['Breathwork', 'breathwork'], ['Yoga nidra', 'yoga-nidra'], ['Grief', 'grief'], ['ADHD', 'adhd']];
 // Two alphabetical lists: things to do, then what they help with. Keep new entries in order.
@@ -827,7 +827,7 @@ const NAV = [
   {name: 'Live sessions', items: [['Everything, live now first', ''], ['In the next hour', '?when=hour'], ['This evening', '?when=evening'], ['Tomorrow morning', '?when=morning'], ['Live meditation', '?type=meditation'],
     ['Live yoga', '?type=yoga'], ['Live music', '?type=music'], ['Live talks', '?type=talk'], ['Live tai chi', '?type=taichi'], ['Live Pilates', '?type=pilates'],
     ['Live sleep sessions', '?topic=sleep'], ['Live chanting', '?topic=chanting', 'Mantras and kirtan'], ['Live drumming', '?topic=drumming'], ['Live qigong', '?topic=qigong'],
-    ['Live tarot & oracle', '?topic=tarot'], ['Replays', IT + 'events/replays']]},
+    ['Live tarot & oracle', '?topic=tarot'], ['Find a teacher’s live sessions', '?view=teachers'], ['Replays', IT + 'events/replays']]},
   {cap: 'Things to do'},
   {name: 'Breathwork', items: [['All breathwork', 'breathwork'], ['Box breathing', 'breathwork/box-breathing'], ['4-7-8 breathing', 'breathwork/4-7-8-breathing'], ['Belly breathing', 'breathwork/diaphragmatic-breathing'],
     ['Pranayama', 'breathwork/pranayama'], ['Wim Hof method', 'breathwork/wim-hof-method'],
@@ -835,7 +835,7 @@ const NAV = [
   {name: 'Courses & challenges', items: [['All courses', IT + 'courses'], ['Anxiety courses', IT + 'courses/anxiety'], ['Breathwork courses', IT + 'courses/breathwork'], ['Learn to meditate', IT + 'courses/meditation'],
     ['Relationship courses', IT + 'courses/relationships'], ['Sleep courses', IT + 'courses/sleep'], ['Stress courses', IT + 'courses/stress'], ['Yoga courses', IT + 'courses/yoga'],
     ['Challenges', IT + 'challenges', 'Practise over several days'], ['Playlists', IT + 'meditation-playlists', 'Recordings grouped by other members']]},
-  {name: 'Groups', items: [['Find a group', '?view=groups', 'Groups are in the app; here’s how'], ['What is a group meditation?', HELPDESK + 'articles/67000665058'],
+  {name: 'Groups', items: [['Find a group', IT + 'meditation-groups'], ['My groups', 'https://web.insighttimer.com/groups'], ['What is a group meditation?', HELPDESK + 'articles/67000665058'],
     ['Join or leave a group', HELPDESK + 'articles/67000664785'], ['Start a group meditation', HELPDESK + 'articles/67000665064'], ['Community guidelines', HELPDESK + 'articles/67000664720']]},
   {name: 'Meditation', items: [['Learn to meditate', 'meditation'], ['Body scan', 'body-scan'], ['Loving kindness', 'metta'], ['Mantra & repetition', TOPIC + 'mantra'], ['Mindfulness', 'mindfulness'],
     ['Visualisation', 'visualization'], ['Vipassana', 'buddhism/vipassana'], ['Walking meditation', 'mindfulness/walking-meditation'], ['Yoga nidra & deep rest', 'yoga-nidra'],
@@ -851,7 +851,7 @@ const NAV = [
     ['Spiritual retreats', IT + 'retreats/spirituality']]},
   {name: 'Talks & stories', items: [['Interviews', TOPIC + 'interviews'], ['Lectures', TOPIC + 'lectures'], ['Podcasts & stories', TOPIC + 'podcasts'], ['Poems', TOPIC + 'poems'], ['Readings', TOPIC + 'readings'],
     ['Sleep stories', 'sleep/sleep-stories'], ['Live talks', '?type=talk']]},
-  {name: 'Teachers', items: [[NEAR_ON ? 'Near you, or by name' : 'Find by name', '?view=teachers'], ['Every teacher', IT + 'meditation-teachers'], ['For therapists', IT + 'therapists'], ['Become a teacher', IT + 'meditation-teachers/join']]},
+  {name: 'Teachers', items: [['Every teacher', IT + 'meditation-teachers'], ['For therapists', IT + 'therapists'], ['Become a teacher', IT + 'meditation-teachers/join']]},
   {name: 'Therapy exercises', items: [['CBT: thought record', TECH + 'cbt/thought-record-practice'], ['ACT: leaves on a stream', TECH + 'act/leaves-on-a-stream'], ['DBT: self-soothing', TECH + 'dbt/self-soothing-practice'],
     ['IFS: talking to your parts', TECH + 'ifs/parts-dialogue-practice'], ['Self-hypnosis', TECH + 'hypnotherapy/self-hypnosis'], ['EMDR', 'trauma/emdr'],
     ['Every technique, A to Z', IT + 'techniques']]},
@@ -899,14 +899,15 @@ const NAV = [
     ['Fertility', 'pregnancy/fertility'], ['After birth', 'pregnancy/postpartum'],
     ['PMS', 'hormones/pms'], ['Perimenopause', 'menopause/perimenopause'], ['Hot flashes', 'menopause/hot-flashes']]},
   {line: true},
-  {name: 'App & help', items: [['Get the app', 'https://insig.ht/appDownload'], ['Timer in the app', '?view=timer', 'More bells, sounds and presets'], ['Timer & library help', HELPDESK + 'folders/67000567728'], ['Bookmarks & downloads', HELPDESK + 'folders/67000567674'],
+  {name: 'App & help', items: [['Get the app', 'https://insig.ht/appDownload'], ['My subscription', IT + 'manage-subscription'], ['Timer & library help', HELPDESK + 'folders/67000567728'], ['Bookmarks & downloads', HELPDESK + 'folders/67000567674'],
     ['Journal & statistics', HELPDESK + 'folders/67000567724'], ['Apple Watch', HELPDESK + 'folders/67000567726'], ['On your TV', HELPDESK + 'folders/67000573373'],
     ['MemberPlus (paid plan)', HELPDESK + 'folders/67000567665'], ['Payments & refunds', HELPDESK + 'folders/67000567675'], ['Profile & settings', HELPDESK + 'folders/67000567717'],
     ['Help centre', 'https://help.insighttimer.com'], ['Crisis help, by country', IT + 'help-now'], ['The science', IT + 'science'], ['News', IT + 'news'], ['About Insight Timer', IT + 'about']]},
-  {name: 'All topics, A to Z', to: '?view=library'},
+  {name: 'All topics', to: IT + 'meditation-topics'},
 ];
-const goesOut = to => to.startsWith('https:');
-const placeUrl = to => goesOut(to) || to.startsWith('?') ? to : !to ? location.pathname : '?view=library&need=' + to.replace('/', '&kind=');
+// The site is one layer: only live sessions stay here. A topic ('sleep', 'sleep/insomnia') opens its Insight Timer page.
+const goesOut = to => to !== '' && !to.startsWith('?');
+const placeUrl = to => !to ? location.pathname : to.startsWith('?') || to.startsWith('https:') ? to : IT + 'search/' + to.slice(to.indexOf('/') + 1);
 const side = $('div');                       // moves between the column and the slide-in panel
 const sideMenu = document.getElementById('sidemenu');
 const wide = matchMedia('(min-width:1080px)');
@@ -917,7 +918,6 @@ const sameQuery = (a, b) => { const f = x => [...new URLSearchParams(x)].map(p =
 const isHere = to => { if (goesOut(to)) return false; const u = placeUrl(to); return sameQuery(u.startsWith('?') ? u : '', here1); };
 function sideLink([name, to, note], where){
   const a = link('', placeUrl(to), null, goesOut(to)); a.append($('span', '', name));
-  if (goesOut(to)) { const o = $('span', 'out', '↗'); o.title = 'Opens Insight Timer'; a.append(o); }
   if (note || where) a.append($('small', '', where || note));
   a.dataset.to = to;
   const li = $('li'); li.append(a); return li;
@@ -942,7 +942,7 @@ function buildSide(){
   NAV.forEach(s => {
     if (s.line) { nav.append($('hr', 'sideline')); return; }
     if (s.cap) { nav.append($('p', 'sidecap', s.cap)); return; }
-    if (s.to != null) { const a = link('sec', placeUrl(s.to), s.name); a.dataset.to = s.to; nav.append(a); return; }
+    if (s.to != null) { const a = link('sec', placeUrl(s.to), s.name, goesOut(s.to)); a.dataset.to = s.to; nav.append(a); return; }
     const b = $('button', 'sec', s.name), ul = $('ul', 'sub'); b.type = 'button'; ul.id = 'sub' + n++;
     b.dataset.sec = s.name; b.setAttribute('aria-controls', ul.id); ul.append(...s.items.map(i => sideLink(i)));
     b.onclick = () => { const shut = b.getAttribute('aria-expanded') === 'true'; keepSec(shut ? '' : s.name); showSec(); if (!shut) b.scrollIntoView({block: 'nearest'}); };
@@ -972,7 +972,7 @@ function buildSide(){
     else if (!CRISIS.test(t)) p.append(document.createTextNode('Nothing found for “' + t + '”. Try fewer letters. Teachers show here once they’ve scheduled a live session; for anyone else, '), link('', IT + 'meditation-teachers', 'look on Insight Timer ↗', true));
     res.append(p);
   };
-  side.append(head, find, now, nav, res, crisis, $('p', 'sidenote', '↗ opens Insight Timer’s own website, app or help pages. Everything else stays here.'));
+  side.append(head, find, now, nav, res, crisis, $('p', 'sidenote', 'Live sessions are listed here. Everything else opens on Insight Timer.'));
   // Menus never open by themselves. One the visitor opened stays open on the pages they reach through it.
   const cur = NAV.find(s => s.name === openSec);
   if (isHere('') || !cur || !cur.items || !cur.items.some(i => isHere(i[1]))) keepSec('');
