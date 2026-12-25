@@ -976,9 +976,20 @@ function buildSide(){
     if (CRISIS.test(t)) { const b = helpBox(); b.style.margin = '6px 14px'; res.append(b); }
     const seen = new Set(), hits = findList().filter(f => matches(t, f.text)).sort((a, b) => matches(t, b.name) - matches(t, a.name))
       .filter(f => { const u = placeUrl(f.i[1]); return !seen.has(u) && seen.add(u); });
-    const ul = $('ul', 'sub found'); ul.append(...hits.slice(0, 25).map(f => sideLink(f.i, f.where))); res.append(ul);
-    const p = $('p', 'sidenote'), who = link('', '?view=library&q=' + encodeURIComponent(t), 'Look for “' + t + '” in teachers and live sessions');
-    p.style.marginBottom = '12px'; p.append(document.createTextNode(hits.length ? '' : 'Nothing in the menu matches. '), who); res.append(p);
+    const group = (title, items) => { if (!items.length) return; const ul = $('ul', 'sub found'); ul.append(...items); if (title) res.append($('p', 'sidecap', title)); res.append(ul); };
+    const whole = p => words(t).every(x => words(p.name).includes(x)),
+      people = TEACHERS.filter(p => matches(t, p.name)).sort((a, b) => whole(b) - whole(a)), sessions = current(Date.now()).filter(e => matches(t, e.ti + ' ' + (e.w || ''))), when = e => e.s <= Date.now() ? 'On now' : dayShort(e.s) + fmtTime(e.s);
+    const menu = () => group(people.length || sessions.length ? 'Topics and pages' : '', hits.slice(0, 25).map(f => sideLink(f.i, f.where)));
+    const teachers = () => group('Teachers', [
+      ...people.slice(0, 8).map(p => { const e = nextLive(p.u); return sideLink([p.name, '?teacher=' + encodeURIComponent(p.u)], e ? (e.s <= Date.now() ? '' : 'Next live ') + when(e) : 'Teacher'); }),
+      ...(people.length > 8 ? [sideLink(['See all ' + people.length + ' teachers', '?view=teachers&q=' + encodeURIComponent(t)])] : [])]);
+    // A few matching teachers go on top, so a name is never buried; a long list of them waits below the menu's own entries.
+    if (people.length <= 3) { teachers(); menu(); } else { menu(); teachers(); }
+    group('Live sessions', sessions.slice(0, 5).map(e => sideLink([e.ti, IT + 'events/' + e.id], when(e) + (e.w ? ' · ' + e.w : ''))));
+    const p = $('p', 'sidenote'); p.style.marginBottom = '12px';
+    if (hits.length || people.length || sessions.length) p.append(link('', '?view=library&q=' + encodeURIComponent(t), 'See “' + t + '” on a full page'));
+    else if (!CRISIS.test(t)) p.append(document.createTextNode('Nothing found for “' + t + '”. Try fewer letters. Teachers show here once they’ve scheduled a live session; for anyone else, '), link('', IT + 'meditation-teachers', 'look on Insight Timer ↗', true));
+    res.append(p);
   };
   side.append(head, find, now, nav, res, crisis, $('p', 'sidenote', '↗ opens Insight Timer’s own website, app or help pages. Everything else stays here.'));
   // The section you came through stays open; otherwise the first that holds this page.
