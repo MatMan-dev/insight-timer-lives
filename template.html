@@ -816,9 +816,8 @@ function topicPage(t){
 const HELPDESK = 'https://help.insighttimer.com/support/solutions/';
 const TOPIC = IT + 'meditation-topics/', TECH = IT + 'techniques/';
 // One-tap shortcuts near the top of the menu: features first, then topics.
-// Health stats and settings have no page on Insight Timer's website, so those rows say so and open its help.
-const FEATURES = [['Timer', IT + 'meditation-timer', '', 'bells countdown'], ['Health', HELPDESK + 'articles/67000757143', 'Your stats are only in the app: how to connect', 'heart rate hrv rem deep sleep apple health data'],
-  ['My courses', IT + 'play/courses'], ['My groups', 'https://web.insighttimer.com/groups'], ['Settings', HELPDESK + 'folders/67000567717', 'Only in the app: help with settings', 'account notifications profile']];
+// Settings has no page on Insight Timer's website, so its row says so and opens the help. Health stats have no address at all, so no row.
+const FEATURES = [['Timer', IT + 'meditation-timer', '', 'bells countdown'], ['My courses', IT + 'play/courses'], ['My groups', 'https://web.insighttimer.com/groups'], ['Settings', HELPDESK + 'folders/67000567717', 'Only in the app: help with settings', 'account notifications profile']];
 // The topics Insight Timer's own app lists as most popular.
 const POPULAR = [['Sleep', 'sleep'], ['Anxiety', 'anxiety'], ['Stress', 'stress'], ['Mornings', 'morning'], ['Breathwork', 'breathwork'], ['Yoga nidra', 'yoga-nidra'], ['Grief', 'grief'], ['ADHD', 'adhd']];
 // Two alphabetical lists: things to do, then what they help with. Keep new entries in order.
