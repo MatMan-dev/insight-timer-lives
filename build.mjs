@@ -4,10 +4,15 @@
 import { writeFileSync, mkdirSync, readFileSync, existsSync, rmSync, cpSync } from 'node:fs';
 import { teacherPlace } from './places.mjs';
 import { practices, inTheirWords } from './about.mjs';
+import { getReplays } from './replays.mjs';
 
 const FEED = (lang, offset, types = 'future,live') => `https://filtering.insighttimer-api.net/api/v1/events/filter?content_langs=${lang}&device_lang=${lang}&limit=200&occurrence_types=${types}&type=LIVE_STREAM&offset=${offset}`;
 // Other languages: one page each (about the next day and a half), to keep requests light.
 const EXTRA_LANGS = ['es', 'pt', 'de', 'fr', 'it', 'nl', 'ru', 'pl', 'sv', 'hi', 'ja', 'zh'];
+// Ask the Expert, Insight Timer's own series: the feed marks its sessions, and lists them weeks ahead.
+const EXPERTS = `${FEED('en', 0)}&is_ask_the_expert=true`;
+// Finished sessions that can still be watched, in every language at once.
+const REPLAYS = offset => `https://filtering.insighttimer-api.net/api/v1/events/filter?content_langs=${['en', ...EXTRA_LANGS]}&device_lang=en&limit=200&occurrence_types=past&type=LIVE_STREAM&is_replayable=true&offset=${offset}`;
 const PAGE_DAYS = 4;     // what the web page shows
 const CAL_DAYS = 7;      // what calendar feeds include
 const MAX_PAGES = 7;
@@ -37,16 +42,17 @@ const subLabels = (e, kind) => {
 };
 const out = p => new URL('./docs/' + p, import.meta.url);
 
-async function getPage(offset, lang = 'en', types) {
+const getPage = (offset, lang = 'en', types) => getUrl(FEED(lang, offset, types));
+async function getUrl(url) {
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
-      const r = await fetch(FEED(lang, offset, types), { headers: { 'accept': 'application/json' } });
+      const r = await fetch(url, { headers: { 'accept': 'application/json' } });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const j = await r.json();
       if (!Array.isArray(j)) throw new Error('unexpected response');
       return j;
     } catch (e) {
-      console.error(`offset ${offset} attempt ${attempt}: ${e.message}`);
+      console.error(`${url.slice(url.indexOf('?'))} attempt ${attempt}: ${e.message}`);
       if (attempt === 3) throw e;
       await new Promise(r => setTimeout(r, 5000 * attempt));
     }
@@ -73,6 +79,8 @@ for (const l of EXTRA_LANGS) {
     }
   } catch (e) { console.error(`language ${l} skipped: ${e.message}`); }
 }
+
+try { raw.unshift(...await getUrl(EXPERTS)); } catch (e) { console.error('Ask the Expert skipped: ' + e.message); }
 
 // Which sessions are live right now. The feed stopped sending has_started/has_ended per session
 // in Dec 2026, so ask for live sessions only; that list includes teachers running over.
@@ -103,7 +111,7 @@ for (const x of raw) {
   for (const o of (e._next_occurrences || [])) {
     const s = o?.start_date?.epoch, end = o?.end_date?.epoch;
     const liveNow = !!(o?.has_started && !o?.has_ended) || (liveIds.has(e.id) && s <= now + 15 * 60e3);
-    if (!s || s > calHorizon || (end && end < now && !liveNow)) continue;
+    if (!s || (s > calHorizon && !e.is_ask_the_expert) || (end && end < now && !liveNow)) continue;
     const key = e.id + '-' + s;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -119,6 +127,7 @@ for (const x of raw) {
       a: owner.has_avatar && SAFE_ID.test(owner.id || '') ? owner.id : '',
       im: still,
       L: liveNow ? 1 : 0,
+      x: e.is_ask_the_expert ? 1 : undefined,
       g: subLabels(e, String(((o.broadcast_summary || {}).content_types || [])[0] || '').toUpperCase()),
       lg: (e.lang?.iso_639_1 && e.lang.iso_639_1 !== 'en') ? String(e.lang.iso_639_1).slice(0, 5) : '',
     });
@@ -126,11 +135,17 @@ for (const x of raw) {
 }
 all.sort((a, b) => a.s - b.s);
 const events = all.filter(e => e.s <= pageHorizon);
+const later = all.filter(e => e.x && e.s > pageHorizon);   // Ask the Expert further ahead, for its own page
 if (events.length < 5) { console.error('Too few events (' + events.length + '), keeping the previous page.'); process.exit(1); }
+
+const replays = await getReplays(offset => getUrl(REPLAYS(offset)), SITE + 'replays.json', now);
+const replayCount = {};
+for (const r of replays.list) if (r.u) replayCount[r.u.toLowerCase()] = (replayCount[r.u.toLowerCase()] || 0) + 1;
 
 // Teachers we've ever seen, so a subscribed calendar never disappears.
 const teachersFile = new URL('./teachers.json', import.meta.url);
 const teachers = existsSync(teachersFile) ? JSON.parse(readFileSync(teachersFile, 'utf8')) : {};
+for (const r of replays.list) if (r.u && r.w) { teachers[r.u.toLowerCase()] ||= r.w; handles[r.u.toLowerCase()] ||= r.u; }
 for (const e of all) if (e.u && e.w) teachers[e.u] = e.w;
 const sortedTeachers = Object.fromEntries(Object.entries(teachers).sort(([a], [b]) => a.localeCompare(b)));
 writeFileSync(teachersFile, JSON.stringify(sortedTeachers, null, 1) + '\n');
@@ -193,17 +208,20 @@ for (const [u, name] of Object.entries(teachers)) {
 for (const [k, f] of Object.entries(TYPE_FILES)) {
   writeFileSync(out(`cal/${f}.ics`), calendar(`Insight Timer live ${TYPE_NAMES[f]}`, all.filter(e => e.k === k), false));
 }
-for (const e of events) writeFileSync(out(`e/${e.id}-${e.s}.ics`), calendar(e.ti, [e], true));
+writeFileSync(out('cal/ask-the-expert.ics'), calendar('Insight Timer: Ask the Expert', all.filter(e => e.x), false));
+for (const e of [...events, ...later]) writeFileSync(out(`e/${e.id}-${e.s}.ics`), calendar(e.ti, [e], true));
 
-const data = JSON.stringify({ updated: now, events, teachers: sortedTeachers, handles: sortedHandles, places, langs: langNames }).replace(/</g, '\\u003c');
+const data = JSON.stringify({ updated: now, events, later, replays: Object.fromEntries([...events, ...later].filter(e => replayCount[e.u]).map(e => [e.u, replayCount[e.u]])), teachers: sortedTeachers, handles: sortedHandles, places, langs: langNames }).replace(/</g, '\\u003c');
 const template = readFileSync(new URL('./template.html', import.meta.url), 'utf8');
 const library = JSON.stringify(JSON.parse(readFileSync(new URL('./library.json', import.meta.url), 'utf8'))).replace(/</g, '\\u003c');
-const pageIds = new Set(events.map(e => e.id));
+const pageIds = new Set([...events, ...later].map(e => e.id));
 writeFileSync(out('desc.json'), JSON.stringify(Object.fromEntries(Object.entries(fullDesc).filter(([id, d]) => d && pageIds.has(id)))));
+// Loaded by the page only on the Replays, Ask the Expert and teacher pages.
+writeFileSync(out('replays.json'), JSON.stringify(replays));
 // Loaded by the page only when someone looks for teachers near a town.
 writeFileSync(out('teacher-info.json'), JSON.stringify(Object.fromEntries(Object.entries(teacherInfo).filter(([, x]) => x.p).map(([u, { p, ...x }]) => [u, x]))));
 cpSync(new URL('./places/', import.meta.url), out('places/'), { recursive: true });
 writeFileSync(out('index.html'), template.replace('/*__DATA__*/null', () => data).replace('/*__LIBRARY__*/[]', () => library));
 // Changes once a day, so the daily commit keeps GitHub from pausing the schedule.
 writeFileSync(out('last-updated.txt'), today + '\n');
-console.log(`Wrote ${events.length} sessions on the page, ${all.length} in calendars, ${Object.keys(teachers).length} teacher feeds.`);
+console.log(`Wrote ${events.length} sessions on the page, ${all.length} in calendars, ${replays.list.length} replays (${now - replays.at < 60e3 ? 'fresh' : 'reused'}), ${Object.keys(teachers).length} teacher feeds.`);
