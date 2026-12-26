@@ -832,10 +832,6 @@ function topicPage(t){
   if (NEAR_ON) libPage.append(nearBox(t));
   libPage.append(link('back', '?view=library', '← All topics'));
 }
-// The page of every teacher's replays works at ?view=replays, but the menu only leads to it when this is true.
-// Until then the menu's Replays row opens Insight Timer's own page, which shows a small selection.
-const REPLAYS_ON = false;
-const REPLAYS_TO = REPLAYS_ON ? '?view=replays' : IT + 'events/replays';
 // ---- Replays: finished sessions from every teacher. Each one plays on its own Insight Timer page. ----
 const loadReplays = () => getJson('replays.json').then(j => j.list);
 function replayCard(r){
@@ -867,13 +863,16 @@ function replayGrid(box, items){
 const PLUS_NOTE = 'Ones marked “Needs Plus” are only for people on Insight Timer’s paid plan. A few may need a ticket.';
 const noReplays = box => { box.textContent = ''; box.append($('p', 'empty', 'The replays didn’t load. Please try again in a minute.')); };
 async function replaysPage(){
-  const s = $('input', 'big'), res = $('div');
+  const s = $('input', 'big'), chips = $('div', 'row'), res = $('div'); let experts = false;
+  chips.style.marginTop = '12px';
   s.type = 'search'; s.value = q; s.placeholder = 'Search by title or teacher'; s.setAttribute('aria-label', s.placeholder);
-  res.append($('p', 'hint', 'Loading…')); libPage.append(s, res);
+  res.append($('p', 'hint', 'Loading…')); libPage.append(s, chips, res);
   let all; try { all = await loadReplays(); } catch (e) { return noReplays(res); }
+  const pick = [['All', false], ['Ask the Expert', true]].map(([t, v]) => { const b = $('button', 'chip', t); b.type = 'button'; b.onclick = () => { experts = v; draw(); }; chips.append(b); return [b, v]; });
   const draw = () => {
     res.textContent = '';
-    const ql = s.value.trim(), found = ql ? all.filter(r => matches(ql, r.ti + ' ' + r.w)) : all;
+    pick.forEach(([b, v]) => { b.classList.toggle('on', v === experts); b.setAttribute('aria-pressed', String(v === experts)); });
+    const ql = s.value.trim(), found = all.filter(r => (!experts || r.x) && (!ql || matches(ql, r.ti + ' ' + r.w)));
     if (!found.length) { res.append($('p', 'empty', 'No replays match. Try fewer letters.')); return; }
     res.append($('p', 'hint', found.length.toLocaleString() + (found.length === 1 ? ' replay' : ' replays, newest first') + '. ' + PLUS_NOTE)); replayGrid(res, found);
   };
@@ -908,7 +907,7 @@ const HELPDESK = 'https://help.insighttimer.com/support/solutions/';
 const TOPIC = IT + 'meditation-topics/', TECH = IT + 'techniques/', GROUP = IT + 'meditation-groups/';
 // One-tap shortcuts near the top of the menu: features first, then topics.
 // A row must open exactly what it names. Settings, Health stats and account pages have no address that does, so they have no row.
-const FEATURES = [...(REPLAYS_ON ? [['Replays', REPLAYS_TO, 'From every teacher', 'missed watch again recordings']] : []), ['Timer', IT + 'meditation-timer', '', 'bells countdown']];
+const FEATURES = [['Replays', '?view=replays', 'From every teacher', 'missed watch again recordings'], ['Timer', IT + 'meditation-timer', '', 'bells countdown']];
 // The topics Insight Timer's own app lists as most popular.
 const POPULAR = [['Sleep', 'sleep'], ['Anxiety', 'anxiety'], ['Stress', 'stress'], ['Mornings', 'morning'], ['Breathwork', 'breathwork'], ['Yoga nidra', 'yoga-nidra'], ['Grief', 'grief'], ['ADHD', 'adhd']];
 // Two alphabetical lists: things to do, then what they help with. Keep new entries in order.
@@ -916,7 +915,7 @@ const NAV = [
   {name: 'Live sessions', items: [['Everything, live now first', ''], ['In the next hour', '?when=hour'], ['This evening', '?when=evening'], ['Tomorrow morning', '?when=morning'], ['Live meditation', '?type=meditation'],
     ['Live yoga', '?type=yoga'], ['Live music', '?type=music'], ['Live talks', '?type=talk'], ['Live tai chi', '?type=taichi'], ['Live Pilates', '?type=pilates'],
     ['Live sleep sessions', '?topic=sleep'], ['Live chanting', '?topic=chanting', 'Mantras and kirtan'], ['Live drumming', '?topic=drumming'], ['Live qigong', '?topic=qigong'],
-    ['Live tarot & oracle', '?topic=tarot'], ['Find a teacher’s live sessions', '?view=teachers'], ['Replays', REPLAYS_TO]]},
+    ['Live tarot & oracle', '?topic=tarot'], ['Find a teacher’s live sessions', '?view=teachers'], ['Replays', '?view=replays']]},
   {name: 'Ask the Expert', items: [['Coming up', '?view=expert', 'Live talks where experts take your questions'], ['Replays', '?view=expert&show=replays', 'Every one you can watch again']]},
   {name: 'Groups', items: [['All groups', IT + 'meditation-groups', 'The public list, biggest first'], ['My groups', 'https://web.insighttimer.com/groups', 'Asks you to sign in'],
     ['Beginner’s Mind', GROUP + 'beginner-s-mind', 'Group for questions about your practice'], ['Daily Gratitude', GROUP + 'daily-gratitude', 'Group for sharing gratitude'],
@@ -1064,7 +1063,7 @@ function buildSide(){
     else if (!CRISIS.test(t)) p.append(document.createTextNode('Nothing found for “' + t + '”. Try fewer letters. Teachers show here once they’ve scheduled a live session; for anyone else, '), link('', IT + 'meditation-teachers', 'look on Insight Timer ↗', true));
     res.append(p);
   };
-  side.append(head, find, now, nav, res, crisis, $('p', 'sidenote', 'Live sessions are listed here. Everything else opens on Insight Timer.'));
+  side.append(head, find, now, nav, res, crisis, $('p', 'sidenote', 'Live sessions and replays are listed here. Everything else opens on Insight Timer.'));
   // Menus never open by themselves. One the visitor opened stays open on the pages they reach through it.
   const cur = NAV.find(s => s.name === openSec);
   if (isHere('') || !cur || !cur.items || !cur.items.some(i => isHere(i[1]))) keepSec('');
@@ -1073,7 +1072,7 @@ function buildSide(){
   place(); wide.addEventListener('change', place);
   const opener = cls => { const b = $('button', 'sidebtn' + cls, '☰ Menu'); b.type = 'button'; b.setAttribute('aria-haspopup', 'dialog'); b.onclick = () => { markSide(here1); sideMenu.showModal(); }; return b; };
   const bar = document.getElementById('topbar'), fl = opener(' float'); bar.append(opener('')); if (teacher || VIEW !== 'live') bar.append(link('homelink', location.pathname, '← All live sessions'));
-  else bar.append(link('homelink', '?view=expert', 'Ask the Expert'), ...(REPLAYS_ON ? [link('homelink', REPLAYS_TO, 'Replays')] : [])); fl.hidden = true; document.body.append(fl);
+  else bar.append(link('homelink', '?view=expert', 'Ask the Expert'), link('homelink', '?view=replays', 'Replays')); fl.hidden = true; document.body.append(fl);
   fl.style.display = 'none';
   new IntersectionObserver(([e]) => { fl.style.display = e.isIntersecting || wide.matches ? 'none' : ''; fl.hidden = e.isIntersecting; }).observe(bar);
   sideMenu.addEventListener('click', e => { if (e.target === sideMenu) sideMenu.close(); });
