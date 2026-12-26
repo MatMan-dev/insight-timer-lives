@@ -227,10 +227,13 @@ const overrun = (e, now) => !!e.L && e.e <= DATA.updated && now >= e.e && now < 
 const LIVE_API = 'https://insight-timer-lives.llwydham.workers.dev';
 let LIVE = null;                 // last good answer from the relay: {t: when we got it, live: {event id: start}}
 const seenLive = new Set();      // sessions the relay has shown as live during this visit
+// A random number for this page load, so the relay can count how many pages are open right now.
+// It's never saved in the browser, and it's only sent while the page is being looked at.
+const PAGE_ID = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('');
 async function checkLive(){
   if (!LIVE_API) return;
   try {
-    const r = await fetch(LIVE_API, {cache: 'no-store'});
+    const r = await fetch(LIVE_API + (document.visibilityState === 'visible' ? '/?p=' + PAGE_ID : ''), {cache: 'no-store'});
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const j = await r.json();
     if (!j || typeof j.live !== 'object') throw new Error('bad answer');

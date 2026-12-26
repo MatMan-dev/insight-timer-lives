@@ -7,3 +7,12 @@ workers_dev = true
 # Asks GitHub to rebuild the page every 30 minutes (see scheduled() in worker.js).
 [triggers]
 crons = ["7,37 * * * *"]
+
+# Counts the pages open right now (the Visitors class in worker.js). Works on the free plan.
+[[durable_objects.bindings]]
+name = "VISITORS"
+class_name = "Visitors"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Visitors"]
