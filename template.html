@@ -66,7 +66,7 @@ h2 .dot{width:9px;height:9px;border-radius:50%;background:var(--live);animation:
 .card.ended{opacity:.6}
 .card.ended .pic img{filter:grayscale(1)}
 .checked{font-size:13px;font-weight:400;color:var(--muted)}
-.type{position:absolute;top:10px;right:10px;background:rgba(29,27,25,.75);color:#fff;border-radius:8px;padding:3px 8px;font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+.type{position:absolute;bottom:10px;right:10px;background:rgba(29,27,25,.75);color:#fff;border-radius:8px;padding:3px 8px;font-size:11px;letter-spacing:.04em;text-transform:uppercase}
 .body{padding:12px 14px 6px;display:flex;flex-direction:column;gap:8px}
 .title{font-weight:650;font-size:15.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .desc{color:var(--muted);font-size:13px;white-space:pre-line;overflow-wrap:anywhere}
@@ -186,7 +186,7 @@ a.sec[aria-current]{background:#e4eeea;color:var(--accent)}
 @media (min-width:1500px){body.haside .wrap{margin-left:max(300px,calc((100vw - 880px)/2))}}
 footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
 @media (max-width:640px){.jump{flex-wrap:nowrap;overflow-x:auto}.jump a{flex:none;min-width:38px;height:42px}.letter{scroll-margin-top:64px}}
-@media (max-width:520px){.towns{position:static;margin-top:6px}.type{top:auto;bottom:8px;right:8px;font-size:10px}.xp{bottom:auto;top:38px;left:8px;font-size:10px}.badge{font-size:12px;top:8px;left:8px}.grid{grid-template-columns:1fr 1fr;gap:10px}.types{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-18px;padding-right:18px}.types .chip{flex:none}.dw{padding:0 10px 4px}.body{padding:10px 10px 4px}.foot{padding:4px 10px 10px}.title{font-size:14px}input[type=search]{margin-left:0;min-width:130px;flex:1 1 0}.controls input[type=search]{flex-basis:100%;font-size:16px}}
+@media (max-width:520px){.towns{position:static;margin-top:6px}.type{bottom:8px;right:8px;font-size:10px}.xp{bottom:auto;top:38px;left:8px;font-size:10px}.badge{font-size:12px;top:8px;left:8px}.grid{grid-template-columns:1fr 1fr;gap:10px}.types{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-18px;padding-right:18px}.types .chip{flex:none}.dw{padding:0 10px 4px}.body{padding:10px 10px 4px}.foot{padding:4px 10px 10px}.title{font-size:14px}input[type=search]{margin-left:0;min-width:130px;flex:1 1 0}.controls input[type=search]{flex-basis:100%;font-size:16px}}
 </style>
 </head>
 <body>
@@ -440,7 +440,7 @@ function renderPanel(){
       b.append(link('btn', IT + HANDLES[teacher], (teacherName || 'Teacher') + ' on Insight Timer: recordings, courses and more ↗', true));
       box.append(b);
     }
-    const back = link('', location.pathname, '← All teachers'); back.style.display = 'inline-block'; back.style.marginTop = '10px';
+    const back = link('', location.pathname, '← All live sessions'); back.style.display = 'inline-block'; back.style.marginTop = '10px';
     box.append(back);
     p.append(box);
   } else if (filter !== 'ALL' && TYPE_FILE[filter]) {
