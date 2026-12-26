@@ -30,6 +30,9 @@ header p{margin:0;color:var(--muted)}
 .chip{text-decoration:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer;color:var(--ink)}
 .chip.small{padding:4px 11px;font-size:13px}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pick{appearance:none;-webkit-appearance:none;padding-right:30px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236f6a64' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center/10px}
+.pick.on{background-color:var(--accent);border-color:var(--accent);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23fff' stroke-width='1.6'/%3E%3C/svg%3E")}
+.pick option{background:#fff;color:var(--ink)}
 .chip .c{opacity:.6;margin-left:4px;font-size:12px}
 input[type=search]{margin-left:auto;min-width:200px;flex:0 1 260px;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;background:#fff}
 .picked{background:#e4eeea;border-color:#b9d1c8;font-weight:600}
@@ -66,19 +69,23 @@ h2 .dot{width:9px;height:9px;border-radius:50%;background:var(--live);animation:
 .type{position:absolute;top:10px;right:10px;background:rgba(29,27,25,.75);color:#fff;border-radius:8px;padding:3px 8px;font-size:11px;letter-spacing:.04em;text-transform:uppercase}
 .body{padding:12px 14px 6px;display:flex;flex-direction:column;gap:8px}
 .title{font-weight:650;font-size:15.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.desc{color:var(--muted);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.desc{color:var(--muted);font-size:13px;white-space:pre-line;overflow-wrap:anywhere}
 .foot{margin-top:auto;padding:4px 14px 12px;display:flex;flex-direction:column;gap:6px}
 .who{display:flex;align-items:center;gap:8px;font-size:13.5px;text-decoration:none}
 .who:hover span{text-decoration:underline}
 .who img{width:24px;height:24px;border-radius:50%;object-fit:cover;background:var(--line)}
 .meta{color:var(--muted);font-size:12.5px}
 .remind{font-size:12.5px;color:var(--accent)}
-.remind a{color:var(--accent);font-weight:600}
+.remind summary{display:inline-block;padding:4px 0;font-weight:600;cursor:pointer;list-style:none}
+.remind summary::-webkit-details-marker{display:none}
+.remind summary::after{content:' ▾'}
+.remind[open] summary::after{content:' ▴'}
+.remind summary:focus-visible{outline:3px solid #7fb3a2;outline-offset:1px}
+.ways a{display:block;padding:6px 0;color:var(--accent)}
 .empty{color:var(--muted);padding:30px 0}
-.unoff{display:inline-block;margin-top:8px;background:#efeae3;border-radius:8px;padding:4px 10px;font-size:13px;color:var(--muted)}
-.more{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;text-align:left}
+header .unoff{margin-top:4px;font-size:13px}
+.more{background:none;border:0;padding:4px 0;color:var(--accent);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;text-align:left}
 .dw{padding:0 14px 6px;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
-.desc.open{display:block;-webkit-line-clamp:unset;overflow:visible;white-space:pre-line;overflow-wrap:anywhere}
 .topic:focus-visible,.go:focus-visible,.jump a:focus-visible,.tname:focus-visible,.back:focus-visible{outline:3px solid #7fb3a2;outline-offset:1px}
 input.big{display:block;width:100%;max-width:620px;margin:18px 0 0;padding:13px 20px;font-size:17px}
 .jump{position:sticky;top:0;z-index:4;background:var(--bg);display:flex;flex-wrap:wrap;gap:2px;padding:8px 0;margin-top:10px;border-bottom:1px solid var(--line)}
@@ -171,7 +178,7 @@ a.sec[aria-current]{background:#e4eeea;color:var(--accent)}
 @media (min-width:1500px){body.haside .wrap{margin-left:max(300px,calc((100vw - 880px)/2))}}
 footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
 @media (max-width:640px){.jump{flex-wrap:nowrap;overflow-x:auto}.jump a{flex:none;min-width:38px;height:42px}.letter{scroll-margin-top:64px}}
-@media (max-width:520px){.towns{position:static;margin-top:6px}.type{top:auto;bottom:8px;right:8px;font-size:10px}.badge{font-size:12px;top:8px;left:8px}.grid{grid-template-columns:1fr 1fr;gap:10px}.desc{display:none}.desc.open{display:block}.dw{padding:0 10px 4px}.body{padding:10px 10px 4px}.foot{padding:4px 10px 10px}.title{font-size:14px}input[type=search]{margin-left:0;min-width:130px;flex:1 1 0}}
+@media (max-width:520px){.towns{position:static;margin-top:6px}.type{top:auto;bottom:8px;right:8px;font-size:10px}.badge{font-size:12px;top:8px;left:8px}.grid{grid-template-columns:1fr 1fr;gap:10px}.types{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-18px;padding-right:18px}.types .chip{flex:none}.dw{padding:0 10px 4px}.body{padding:10px 10px 4px}.foot{padding:4px 10px 10px}.title{font-size:14px}input[type=search]{margin-left:0;min-width:130px;flex:1 1 0}.controls input[type=search]{flex-basis:100%;font-size:16px}}
 </style>
 </head>
 <body>
@@ -180,7 +187,7 @@ footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid va
 <div class="topbar" id="topbar"></div>
 <header>
   <h1 id="h1"><a href="./">Every Insight Timer live session</a></h1>
-  <p id="intro">All upcoming lives in one place. Tap a session to open it on Insight Timer. Times are in your time zone (<span id="tz"></span>).</p>
+  <p id="intro">Tap a session to join it on Insight Timer. Times are in your time zone (<span id="tz"></span>).</p>
   <p class="unoff">Unofficial list. Not affiliated with or endorsed by Insight Timer.</p>
 </header>
 <div id="stale"></div>
@@ -190,8 +197,7 @@ footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid va
 <main class="lib" id="lib" hidden></main>
 <dialog class="menu" id="sidemenu" aria-labelledby="sideh"></dialog>
 <footer>
-  Unofficial list. Not affiliated with or endorsed by Insight Timer. Sessions open and play on insighttimer.com.
-  <span id="towncredit">Town positions from <a href="https://www.geonames.org">GeoNames</a> (CC BY 4.0).</span> Updates about every 30 minutes; last update <span id="upd"></span>.
+  <span id="towncredit">Town positions from <a href="https://www.geonames.org">GeoNames</a> (CC BY 4.0).</span> Updated about every 30 minutes, last <span id="upd"></span>.
 </footer>
 </div>
 <script>
@@ -332,26 +338,26 @@ function inWhen(e, now){
 // Full descriptions live in desc.json, fetched the first time someone opens one.
 let DESC = null, descP = null;
 const loadDesc = () => descP || (descP = fetch('desc.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(j => (DESC = j && typeof j === 'object' ? j : {})));
+const openRemind = new Set();   // the same for "Remind me"
 const openDesc = new Set();   // cards whose description is open, so the every-minute refresh keeps them open
-// The description sits under the title, outside the card's link: the preview, then "Read more",
-// which opens the full text in the same spot.
+// The description sits under the title, outside the card's link, closed until someone taps "About this session".
 function descBlock(ev){
   const key = ev.id + '-' + ev.s;
   const wrap = $('div', 'dw');
-  const text = $('div', 'desc', ev.d);
-  const btn = $('button', 'more', 'Read more ▾');
+  const text = $('div', 'desc');
+  const btn = $('button', 'more', 'About this session ▾');
   let open = false;
   const show = o => {
     open = o;
-    text.textContent = o ? ((DESC && DESC[ev.id]) || ev.d) : ev.d;
-    text.classList.toggle('open', o);
-    btn.textContent = o ? 'Show less ▴' : 'Read more ▾';
+    text.textContent = o ? ((DESC && DESC[ev.id]) || ev.d) : '';
+    text.hidden = !o;
+    btn.textContent = o ? 'Show less ▴' : 'About this session ▾';
   };
   btn.onclick = async () => {
     if (!open) { openDesc.add(key); if (!DESC) { btn.textContent = 'Loading…'; await loadDesc(); } show(true); }
     else { openDesc.delete(key); show(false); }
   };
-  wrap.append(text, btn);
+  text.hidden = true; wrap.append(btn, text);
   if (openDesc.has(key)) show(true);
   return wrap;
 }
@@ -379,15 +385,17 @@ function card(ev, live, st){
   who.title = ev.u ? 'All sessions with ' + ev.w : '';
   if (avatar) { const ai = new Image(); ai.loading = 'lazy'; ai.alt = ''; ai.src = avatar; ai.addEventListener('error', () => ai.remove()); who.append(ai); }
   who.append($('span', '', ev.w));
-  const mins = Math.round((ev.e - ev.s) / 6e4);
-  const bits = [st === 'ended' ? 'Was due to end ' + fmtTime(ev.e) : st === 'soon' ? 'Due to start ' + fmtTime(ev.s) : live ? (Date.now() >= ev.e ? (st === 'live' ? 'Running over · still live' : 'Running over · still live at ' + fmtTime(DATA.updated)) : 'Ends ' + fmtTime(ev.e)) : (mins >= 60 ? (mins / 60).toFixed(mins % 60 ? 1 : 0) + ' hr' : mins + ' min')];
+  // The picture already says when it starts and ends, so only add what it doesn't.
+  const bits = st === 'ended' ? ['Was due to end ' + fmtTime(ev.e)] : st === 'soon' ? ['Due to start ' + fmtTime(ev.s)] : [];
   if (ev.n) bits.push(ev.n.toLocaleString() + ' attending');
-  foot.append(who, $('div', 'meta', bits.join(' · ')));
+  foot.append(who); if (bits.length) foot.append($('div', 'meta', bits.join(' · ')));
   if (!live) {
-    const r = $('div', 'remind', '🔔 Remind me: ');
+    const key = ev.id + '-' + ev.s, r = $('details', 'remind'), ways = $('div', 'ways');
+    r.open = openRemind.has(key); r.ontoggle = () => { r.open ? openRemind.add(key) : openRemind.delete(key); };
     const g = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(ev.ti + (ev.w ? ' – ' + ev.w : '')) +
       '&dates=' + gdate(ev.s) + '/' + gdate(ev.e) + '&details=' + encodeURIComponent('Join live (free): ' + url) + '&location=' + encodeURIComponent(url);
-    r.append(link('', url, 'Insight Timer app', true), document.createTextNode(' · '), link('', 'e/' + ev.id + '-' + ev.s + '.ics', 'Apple/Outlook'), document.createTextNode(' · '), link('', g, 'Google', true));
+    ways.append(link('', url, 'Insight Timer', true), link('', 'e/' + key + '.ics', 'Apple or Outlook calendar'), link('', g, 'Google Calendar', true));
+    r.append($('summary', '', 'Remind me'), ways);
     foot.append(r);
   }
   c.append(a);
@@ -443,8 +451,8 @@ function setUrl(){
 function render(){
   const now = Date.now();
   const all = current(now), evs = topic ? all.filter(topic.test) : all;
-  const ctr = document.getElementById('controls'); ctr.textContent = '';
-  const r1 = $('div', 'row'), r2 = $('div', 'row');
+  const ctr = document.getElementById('controls'), slid = ctr.querySelector('.types')?.scrollLeft || 0; ctr.textContent = '';
+  const r1 = $('div', 'row types'), r2 = $('div', 'row');
   const counts = {}; evs.forEach(e => { const l = label(e.k); counts[l] = (counts[l] || 0) + 1; for (const t in TAGS) if (hasTag(e, t)) counts[t] = (counts[t] || 0) + 1; });
   ['ALL', 'Meditation', 'Yoga', 'Music', 'Talk', 'Other', ...Object.keys(TAGS)].filter(k => k === 'ALL' || counts[k] || TAGS[k] || filter === k).forEach(k => {
     const b = $('button', 'chip' + (filter === k ? ' on' : ''), k === 'ALL' ? 'All' : k);
@@ -462,25 +470,21 @@ function render(){
   if (lt && !teacher) r0.append(link('chip', IT + 'search/' + lt.s, 'Recordings: ' + lt.n + ' ↗', true));
   const s = $('input'); s.type = 'search'; s.placeholder = 'Search title or teacher…'; s.value = q;
   s.oninput = () => { q = s.value; draw(); };
-  [['any','Any time'],['hour','Next hour'],['evening','This evening'],['morning','Tomorrow morning']].forEach(([k, t]) => {
-    const b = $('button', 'chip small' + (when === k ? ' on' : ''), t);
-    b.onclick = () => { when = k; setUrl(); render(); };
-    r2.append(b);
-  });
-  r2.append(s);
-  const r3 = $('div', 'row');
+  // A short list to pick from. Leaving it after a choice lets the every-minute refresh carry on.
+  const choose = (label, value, options, pick) => {
+    const l = $('select', 'chip pick' + (value === options[0][0] ? '' : ' on')); l.setAttribute('aria-label', label);
+    options.forEach(([k, t]) => l.append(new Option(t, k, false, k === value)));
+    l.onchange = () => { l.blur(); pick(l.value); };
+    return l;
+  };
+  r2.append(choose('When', when, [['any', 'Any time'], ['hour', 'Next hour'], ['evening', 'This evening'], ['morning', 'Tomorrow morning']], k => { when = k; setUrl(); render(); }));
   const lc = {}; all.forEach(e => { const l = langOf(e); lc[l] = (lc[l] || 0) + (!topic || topic.test(e) ? 1 : 0); });
   const others = Object.keys(lc).filter(l => l !== 'en');
-  if (others.length) {
-    [['all', 'All languages'], ['en', 'English'], ...others.map(l => [l, LANGS[l] || l])].forEach(([k, t]) => {
-      const b = $('button', 'chip small' + (lang === k ? ' on' : ''), t);
-      if (k !== 'all') b.append($('span', 'c', String(lc[k] || 0)));
-      b.onclick = () => { lang = k; render(); };
-      r3.append(b);
-    });
-  }
+  if (others.length || lang !== 'all') r2.append(choose('Language', lang, [['all', 'All languages'],
+    ...[...new Set(['en', ...others, ...(lang === 'all' ? [] : [lang])])].map(l => [l, (l === 'en' ? 'English' : LANGS[l] || l) + ' (' + (lc[l] || 0) + ')'])], k => { lang = k; render(); }));
+  r2.append(s);
   if (r0.children.length) ctr.append(r0);
-  ctr.append(r1);
+  ctr.append(r1); r1.scrollLeft = slid;   // on phones the row slides sideways: keep its place
   if (SUBS[filter]) {
     const rs = $('div', 'row'), sc = {};
     evs.filter(e => label(e.k) === filter).forEach(e => (e.g || []).forEach(g => { sc[g] = (sc[g] || 0) + 1; }));
@@ -496,7 +500,6 @@ function render(){
     }
   }
   ctr.append(r2);
-  if (others.length) ctr.append(r3);
   draw();
   function draw(){
     const out = document.getElementById('out'); out.textContent = '';
@@ -1081,7 +1084,7 @@ if (Date.now() - DATA.updated > 3 * 36e5) {
 }
 buildSide();
 if (VIEW === 'live') { renderPanel(); render(); } else renderLibrary();
-const tick = () => { countNow(); if (VIEW === 'live' && document.activeElement?.type !== 'search') render(); };
+const tick = () => { countNow(); if (VIEW === 'live' && !/^(search|select-one)$/.test(document.activeElement?.type)) render(); };
 checkLive().then(() => { if (LIVE) tick(); });
 setInterval(() => checkLive().then(tick), 60000);
 </script>
