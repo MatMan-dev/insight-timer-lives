@@ -1094,7 +1094,13 @@ const tick = () => { countNow(); if (VIEW === 'live' && !/^(search|select-one)$/
 checkLive().then(() => { if (LIVE) tick(); });
 setInterval(() => checkLive().then(tick), 60000);
 </script>
-<script data-goatcounter="https://nsighttimer.goatcounter.com/count"
-        async src="//gc.zgo.at/count.js"></script>
+<script>
+// Visitor counting with GoatCounter (no cookies). Added only once the page has finished loading, so it can't slow it.
+addEventListener('load', () => setTimeout(() => {
+  const s = document.createElement('script');
+  s.async = true; s.src = 'https://gc.zgo.at/count.js'; s.dataset.goatcounter = 'https://nsighttimer.goatcounter.com/count';
+  document.body.append(s);
+}, 500));
+</script>
 </body>
 </html>
