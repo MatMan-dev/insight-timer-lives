@@ -175,8 +175,6 @@ a.sec[aria-current]{background:#e4eeea;color:var(--accent)}
 .sidenote{margin:12px 18px 90px;color:var(--muted);font-size:13px}
 .crisis{display:block;margin:16px 14px 0;padding:11px 14px;border:1px solid #eab5aa;border-radius:12px;font-size:14.5px;font-weight:600;text-decoration:none}
 .sidebtn:focus-visible,.sec:focus-visible,.sub a:focus-visible,.onnow:focus-visible,.crisis:focus-visible{outline:3px solid #7fb3a2;outline-offset:-2px}
-.steps{margin:10px 0 0;padding-left:24px;max-width:620px}
-.steps li{padding:5px 0;font-size:16px}
 @media (min-width:1080px){
   .quick a{min-height:38px;padding-block:6px}
   .side{display:block;position:fixed;inset:0 auto 0 0;width:300px;overflow-y:auto;background:#fff;border-right:1px solid var(--line);z-index:10}
@@ -256,7 +254,7 @@ function status(e, now){
 }
 const P = new URLSearchParams(location.search);
 const IT = 'https://insighttimer.com/';
-const VIEW = P.get('teacher') ? 'live' : ['library', 'teachers', 'groups', 'timer', 'health', 'mine', 'replays', 'expert'].includes(P.get('view')) ? P.get('view') : 'live';
+const VIEW = P.get('teacher') ? 'live' : !P.has('need') && ['library', 'teachers', 'replays', 'expert'].includes(P.get('view')) ? P.get('view') : 'live';
 const HANDLES = DATA.handles || {};   // teachers' exact page names; Insight Timer's addresses are case-sensitive
 // Insight Timer has no Tai Chi or Pilates category, so these match words in the title or description.
 const TAGS = {'Tai Chi': /\b(tai[ -]?chi|taiji|t'ai chi)\b/i, 'Pilates': /\bpilates\b/i};
@@ -474,7 +472,7 @@ function render(){
   const ctr = document.getElementById('controls'), slid = ctr.querySelector('.types')?.scrollLeft || 0; ctr.textContent = '';
   const r1 = $('div', 'row types'), r2 = $('div', 'row');
   const counts = {}; evs.forEach(e => { const l = label(e.k); counts[l] = (counts[l] || 0) + 1; for (const t in TAGS) if (hasTag(e, t)) counts[t] = (counts[t] || 0) + 1; });
-  ['ALL', 'Meditation', 'Yoga', 'Music', 'Talk', 'Other', ...Object.keys(TAGS)].filter(k => k === 'ALL' || counts[k] || TAGS[k] || filter === k).forEach(k => {
+  ['ALL', 'Meditation', 'Yoga', 'Music', 'Talk', 'Other', ...Object.keys(TAGS)].filter(k => k === 'ALL' || counts[k] || filter === k).forEach(k => {
     const b = $('button', 'chip' + (filter === k ? ' on' : ''), k === 'ALL' ? 'All' : k);
     b.append($('span', 'c', String(k === 'ALL' ? evs.length : counts[k] || 0)));
     b.onclick = () => { filter = k; sub = 'all'; setUrl(); renderPanel(); render(); };
@@ -807,35 +805,6 @@ function findPage(){
   libPage.append(s, res); show();
 }
 const liveCard = e => { const now = Date.now(), st = status(e, now); return card(e, e.s <= now || st === 'live', st); };
-function topicPage(t){
-  libPage.append(link('back', '?view=library', '← All topics'));
-  if (t.h) libPage.append(helpBox());
-  let pick = (t.k || []).find(k => k[1] === P.get('kind')) || null;
-  const kinds = $('div', 'row'), go = $('div');
-  const draw = () => {
-    kinds.textContent = ''; go.textContent = '';
-    if (t.k) [null, ...t.k].forEach(k => {
-      const b = $('button', 'chip' + (pick === k ? ' on' : ''), k ? k[0] : 'Everything'); b.setAttribute('aria-pressed', String(pick === k));
-      b.onclick = () => { pick = k; draw(); kinds.children[k ? t.k.indexOf(k) + 1 : 0].focus({preventScroll: true}); };
-      kinds.append(b);
-    });
-    const slug = pick ? pick[1] : t.s, name = pick ? pick[0] : t.n, row = $('div', 'row');
-    [['Any length', ''], ['5 min', '60TO300'], ['10 min', '301TO600'], ['15 min', '601TO900'], ['30 min', '901TO1800'], ...(t.t ? [['All night', '10801TO28800']] : [])]
-      .forEach(([label, d]) => row.append(link('go' + (d ? ' alt' : ''), IT + 'search/' + slug + (d ? (slug.includes('?') ? '&' : '?') + 'duration=' + d : ''), label + ' ↗', true)));
-    go.append($('h3', '', 'Recordings: how long have you got?'), row, $('p', 'hint', 'Opens ' + name + ' on Insight Timer. Lengths are “up to”, so 10 min shows 5 to 10 minutes.'));
-    if (t.c !== '') go.append($('h3', '', 'Courses over several days'), link('go alt', IT + 'courses/' + (t.c || t.s), t.n + ' courses ↗', true), $('p', 'hint', 'Many courses need Insight Timer’s paid Plus plan.'));
-  };
-  if (t.k) libPage.append($('h3', '', 'What kind?'), kinds);
-  draw();
-  const all = current(Date.now()).filter(liveTest(t));
-  libPage.append(go, $('h3', '', 'Live sessions, with a real teacher'));
-  if (all.length) {
-    libPage.append(list('grid', all.slice(0, 8).map(liveCard)));
-    if (all.length > 8 && t.l) { const p = $('p'); p.append(link('go alt', t.l.startsWith('type:') ? '?type=' + t.l.slice(5).toLowerCase() : '?topic=' + t.l, 'See all ' + all.length + ' live sessions')); libPage.append(p); }
-  } else libPage.append($('p', 'hint', 'None in the next few days. New ones appear here as teachers add them.'));
-  if (NEAR_ON) libPage.append(nearBox(t));
-  libPage.append(link('back', '?view=library', '← All topics'));
-}
 // ---- Replays: finished sessions from every teacher. Each one plays on its own Insight Timer page. ----
 const loadReplays = () => getJson('replays.json').then(j => j.list);
 function replayCard(r){
@@ -919,7 +888,7 @@ const NAV = [
   {name: 'Live sessions', items: [['Everything, live now first', ''], ['In the next hour', '?when=hour'], ['This evening', '?when=evening'], ['Tomorrow morning', '?when=morning'], ['Live meditation', '?type=meditation'],
     ['Live yoga', '?type=yoga'], ['Live music', '?type=music'], ['Live talks', '?type=talk'], ['Live tai chi', '?type=taichi'], ['Live Pilates', '?type=pilates'],
     ['Live sleep sessions', '?topic=sleep'], ['Live chanting', '?topic=chanting', 'Mantras and kirtan'], ['Live drumming', '?topic=drumming'], ['Live qigong', '?topic=qigong'],
-    ['Live tarot & oracle', '?topic=tarot'], ['Find a teacher’s live sessions', '?view=teachers'], ['Replays', '?view=replays']]},
+    ['Live tarot & oracle', '?topic=tarot'], ['Find a teacher’s live sessions', '?view=teachers']]},
   {name: 'Ask the Expert', items: [['Coming up', '?view=expert', 'Live talks where experts take your questions'], ['Replays', '?view=expert&show=replays', 'Every one you can watch again']]},
   {name: 'Groups', items: [['All groups', IT + 'meditation-groups', 'The public list, biggest first'], ['My groups', 'https://web.insighttimer.com/groups', 'Asks you to sign in'],
     ['Beginner’s Mind', GROUP + 'beginner-s-mind', 'Group for questions about your practice'], ['Daily Gratitude', GROUP + 'daily-gratitude', 'Group for sharing gratitude'],
@@ -1095,79 +1064,20 @@ function countNow(){
   const now = Date.now(), n = DATA.events.filter(e => { const st = status(e, now); return st ? st === 'live' : e.s <= now && (e.e > now || overrun(e, now)); }).length;
   el.textContent = n ? n + ' live now' : 'Next live sessions';
 }
-const steps = (h, items) => { const o = $('ol', 'steps'); o.append(...items.map(i => $('li', '', i))); libPage.append($('h3', '', h), o); };
-const buttons = (...bs) => { const r = $('div', 'row'); r.style.marginTop = '18px'; r.append(...bs); libPage.append(r); };
-const getApp = () => link('go', 'https://insig.ht/appDownload', 'Get the app ↗', true);
-function timerPage(){
-  buttons(link('go', IT + 'meditation-timer', 'Open the web timer ↗', true));
-  libPage.append($('h3', '', 'Or start with a set length'));
-  buttons(...[['5 min', '5-minutes'], ['10 min', '10-minutes'], ['15 min', '15-minutes'], ['20 min', '20-minutes'], ['30 min', '30-minutes'], ['1 hour', '1-hour']].map(([n, s]) => link('go alt', IT + 'meditation-timer/' + s, n + ' ↗', true)));
-  steps('The app’s timer has more bells and sounds', ['Open the Insight Timer app and tap Timer at the bottom.', 'Swipe the bowls to pick your ending bell.', 'Tap Duration to choose how long.', 'If you like, add Ambient sounds, Interval bells or a different Starting bell.', 'Press play.']);
-  libPage.append($('p', 'hint', 'Presets and Mixer are at the top of the same screen.'));
-  buttons(getApp(), link('go alt', HELPDESK + 'articles/67000664724', 'Use it offline ↗', true), link('go alt', HELPDESK + 'articles/67000664786', 'Can’t hear the bells? ↗', true));
-}
-// Places in the visitor's own account. They're in the app, so each page says where to tap.
-const MENU_STEP = 'Tap the ☰ icon at the top left.', OPEN = 'Open the Insight Timer app and tap Library at the bottom.';
-const MINE = {
-  courses: ['My courses', 'Pick up a course where you left off.', [OPEN, 'Tap My Courses near the top.', 'Choose In Progress, Completed or Downloaded.'], ['Find a new course', IT + 'courses']],
-  groups: ['My groups', 'See what’s new in the groups you’ve joined.', [OPEN, MENU_STEP, 'Tap Connect, then Groups.'], ['Find a new group', '?view=groups']],
-  teachers: ['My teachers', 'The teachers you follow.', [OPEN, MENU_STEP, 'Tap Connect, then My Teachers.'], ['Find a new teacher', '?view=teachers']],
-  bookmarks: ['Bookmarks', 'The recordings you’ve saved.', [OPEN, 'Tap Bookmarks near the top.'], ['Help with bookmarks', HELPDESK + 'folders/67000567674']],
-  messages: ['Messages', 'Chat with your friends on Insight Timer.', [OPEN, MENU_STEP, 'Tap Connect, then Messages. Friends is there too.'], null],
-  settings: ['Settings', 'Change your account, reminders and notifications.', [OPEN, MENU_STEP, 'Tap Settings at the bottom.'], ['Help with settings', HELPDESK + 'folders/67000567717']],
-};
-function minePage([, , list, more]){
-  libPage.append($('p', 'hint', 'This is in your own account, so you’ll find it in the Insight Timer app.'));
-  steps('Where to tap', list);
-  buttons(getApp(), ...(more ? [link('go alt', more[1], more[0] + (goesOut(more[1]) ? ' ↗' : ''), goesOut(more[1]))] : []));
-}
-function healthPage(){
-  libPage.append($('h3', '', 'What would you like to work on?'));
-  buttons(...[['Raise your HRV', 'increaseHrv'], ['Lower your heart rate', 'lowerHeartRate'], ['Support REM sleep', 'optimizeRem'], ['Sleep more deeply', 'enhanceDeepSleep']].map(([n, g]) => link('go', IT + 'health?goal=' + g, n + ' ↗', true)));
-  libPage.append($('p', 'hint', 'These open recordings on Insight Timer’s website. HRV is heart rate variability: the small changes in time between heartbeats.'));
-  steps('See your own numbers in the app', ['Open the Insight Timer app and tap Health at the bottom.', 'If nothing shows on your iPhone, open Apple’s Health app and tap your profile picture.', 'Tap Apps, then Insight Timer, and switch it on.']);
-  buttons(getApp(), link('go alt', IT + 'health', 'All of Health ↗', true));
-  libPage.append($('p', 'hint', 'This isn’t medical advice. If you’re worried about your heart or your sleep, talk to a doctor.'));
-}
-function groupsPage(){
-  libPage.append($('p', 'hint', 'In a group, members chat, share recordings and meditate together. You’ll need the Insight Timer app, on iPhone, iPad or Android: Insight Timer says group posts can’t be made on its website.'));
-  steps('See every group', ['Open the Insight Timer app and tap Library at the bottom.', 'Tap the ☰ icon at the top left.', 'Tap Connect, then Groups.', 'Tap the magnifying glass to browse, then join one you like.']);
-  steps('Find a group by name', ['In the app, tap Browse at the bottom, then the search box at the top.', 'Type a name or a subject.', 'Tap the filter icon, then Groups under Community.', 'Tap Show results.']);
-  buttons(getApp(), link('go alt', HELPDESK + 'articles/67000664626', 'More about groups ↗', true));
-  libPage.append($('p', 'hint', 'Public groups let you straight in. Private ones need the organiser to say yes. Steps are from Insight Timer’s help pages, so the app may look a little different.'));
-}
 function renderLibrary(){
   libPage.hidden = false; libPage.textContent = '';
   ['panel', 'controls', 'out', 'stale'].forEach(id => { document.getElementById(id).hidden = true; });
-  const t = VIEW === 'library' && LIBRARY.find(t => t.s === P.get('need'));
-  const name = t ? t.n : VIEW === 'teachers' ? 'Find a teacher' : 'All topics, A to Z';
+  const name = VIEW === 'teachers' ? 'Find a teacher' : 'All topics, A to Z';
   document.title = name + ' – unofficial Insight Timer guide';
-  document.getElementById('h1').textContent = t ? t.n : VIEW === 'teachers' ? 'Find a teacher' : 'All topics, A to Z';
-  document.getElementById('intro').textContent = VIEW === 'teachers' ? (NEAR_ON ? 'Find who’s closest to you, search' : 'Search') + ' by name, or browse A to Z. Tap a teacher to see their next live sessions.' : t ? 'Choose what kind and how long, and go straight to it on Insight Timer.' : 'Pick a topic, choose how long you’ve got, and go straight to it on Insight Timer.';
+  document.getElementById('h1').textContent = name;
+  document.getElementById('intro').textContent = VIEW === 'teachers' ? (NEAR_ON ? 'Find who’s closest to you, search' : 'Search') + ' by name, or browse A to Z. Tap a teacher to see their next live sessions.' : 'Pick a topic and go straight to it on Insight Timer.';
   if (VIEW === 'replays' || VIEW === 'expert') {
     const x = VIEW === 'expert', h = x ? (P.get('show') === 'replays' ? 'Ask the Expert replays' : 'Ask the Expert') : 'Replays';
     document.title = h + ' – unofficial Insight Timer guide';
     document.getElementById('h1').textContent = h;
     document.getElementById('intro').textContent = x ? 'Insight Timer’s series of live talks where an expert takes your questions.' : 'Missed a live? These are from every teacher, whether you follow them or not.';
     (x ? expertPage : replaysPage)();
-  } else if (VIEW === 'groups') {
-    document.title = 'Find a group – unofficial Insight Timer guide';
-    document.getElementById('h1').textContent = 'Find a group';
-    document.getElementById('intro').textContent = 'Meet people who practise the same things as you.';
-    groupsPage();
-  } else if (VIEW === 'mine') {
-    const m = Object.hasOwn(MINE, P.get('of') || '') ? MINE[P.get('of')] : MINE.courses;
-    document.title = m[0] + ' – unofficial Insight Timer guide';
-    document.getElementById('h1').textContent = m[0];
-    document.getElementById('intro').textContent = m[1];
-    minePage(m);
-  } else if (VIEW === 'timer' || VIEW === 'health') {
-    const timer = VIEW === 'timer', h = timer ? 'Meditation timer' : 'Health';
-    document.title = h + ' – unofficial Insight Timer guide';
-    document.getElementById('h1').textContent = h;
-    document.getElementById('intro').textContent = timer ? 'Meditate in your own time, with bells to start and finish.' : 'Recordings chosen to help your heart and your sleep.';
-    (timer ? timerPage : healthPage)();
-  } else if (t) topicPage(t); else findPage();
+  } else findPage();
 }
 if (teacherName) { document.title = teacherName + ' – live sessions on Insight Timer'; document.getElementById('h1').textContent = teacherName + "'s live sessions"; }
 else if (filter === 'Yoga') { document.title = 'Every Insight Timer live yoga class – unofficial list'; }
