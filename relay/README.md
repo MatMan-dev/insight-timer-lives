@@ -25,3 +25,14 @@ Cloudflare runs it on a timer, and it asks GitHub to rebuild the page. It needs 
    named `GH_TOKEN`, paste the token, and save.
 
 Without the secret the timer does nothing, and the page only rebuilds when you run the "Update live list" workflow by hand or push a change to it, since GitHub's own schedule was removed.
+
+## Who's on the page now
+
+`/now` on the Worker shows roughly how many people have the page open and which countries they're in.
+Only someone with the private link (`/now#<key>`) sees the numbers. The repo holds only a fingerprint
+of the key, `NOW_KEY_HASH`. To change the key, make a new long random one and replace the
+fingerprint with its SHA-256: `printf %s "<key>" | sha256sum`.
+
+Each open page sends a random number with its once-a-minute live check. The number is new on every page load
+and isn't stored in the browser. The Worker keeps it with the country, and deletes both
+within about five minutes of the page closing. Tabs in the background aren't counted, and two open tabs count as two.

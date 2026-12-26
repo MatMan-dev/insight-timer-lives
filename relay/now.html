@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>On the page now</title>
+<style>
+body{margin:0;background:#faf8f5;color:#1d1b19;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+main{max-width:420px;margin:0 auto;padding:48px 20px}
+h1{font-size:18px;margin:0;color:#2f5d50}
+#total{font-size:88px;line-height:1.1;font-weight:700;margin:8px 0}
+ul{list-style:none;margin:20px 0;padding:0;border-top:1px solid #e9e4dd}
+li{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #e9e4dd}
+p{color:#6f6a64;margin:0}
+</style>
+</head>
+<body>
+<main>
+<h1>On the page now</h1>
+<div id="total" aria-live="polite">–</div>
+<ul id="countries" hidden></ul>
+<p id="note">Loading…</p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const key = location.hash.slice(1);
+const names = new Intl.DisplayNames(['en'], {type: 'region'});
+const country = c => { if (c === 'XX' || c === 'T1') return 'Unknown'; try { return names.of(c); } catch (e) { return c; } };
+async function load(){
+  if (!key) { $('note').textContent = 'This page needs your private link.'; return; }
+  try {
+    const r = await fetch('/now.json', {headers: {authorization: 'Bearer ' + key}, cache: 'no-store'});
+    if (r.status === 403) { $('note').textContent = 'This link isn’t right. Check you copied all of it.'; return; }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    $('total').textContent = j.total;
+    $('countries').replaceChildren(...Object.entries(j.countries).sort((a, b) => b[1] - a[1]).map(([c, n]) => {
+      const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span');
+      a.textContent = country(c); b.textContent = n; li.append(a, b); return li;
+    }));
+    $('countries').hidden = !j.total;
+    $('note').textContent = 'A rough count that updates by itself. People drop off about two minutes after they leave.';
+  } catch (e) { $('note').textContent = 'Couldn’t update just now. Trying again soon.'; }
+}
+load();
+setInterval(() => { if (document.visibilityState === 'visible') load(); }, 20000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') load(); });
+</script>
+</body>
+</html>
