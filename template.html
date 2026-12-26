@@ -881,10 +881,13 @@ async function replaysPage(){
 }
 async function expertPage(){
   const now = Date.now(), up = [...DATA.events, ...LATER].filter(e => e.x && (e.e > now || status(e, now) === 'live' || overrun(e, now)));
+  if (P.get('show') === 'replays') { const a = $('p', 'hint'); a.append(link('', '?view=expert', 'See the ones coming up')); libPage.append(a); }
+  else {
   libPage.append($('h3', '', 'Coming up'));
   if (up.length) libPage.append(list('grid', up.map(e => { const st = status(e, now); return card(e, e.s <= now || st === 'live', st, true); })));
   else libPage.append($('p', 'hint', 'None scheduled right now.'));
   libPage.append($('p', 'hint', 'Get every new one in your calendar automatically:'), subscribeButtons('ask-the-expert'));
+  }
   const res = $('div'); res.append($('p', 'hint', 'Loading…')); libPage.append($('h3', '', 'Replays'), res);
   try { const x = (await loadReplays()).filter(r => r.x); res.textContent = ''; if (x.length) replayGrid(res, x); else res.append($('p', 'hint', 'None right now.')); } catch (e) { noReplays(res); }
 }
@@ -905,7 +908,7 @@ const HELPDESK = 'https://help.insighttimer.com/support/solutions/';
 const TOPIC = IT + 'meditation-topics/', TECH = IT + 'techniques/', GROUP = IT + 'meditation-groups/';
 // One-tap shortcuts near the top of the menu: features first, then topics.
 // A row must open exactly what it names. Settings, Health stats and account pages have no address that does, so they have no row.
-const FEATURES = [['Ask the Expert', '?view=expert', 'Coming up and replays', 'series experts q&a questions'], ...(REPLAYS_ON ? [['Replays', REPLAYS_TO, 'From every teacher', 'missed watch again recordings']] : []), ['Timer', IT + 'meditation-timer', '', 'bells countdown']];
+const FEATURES = [...(REPLAYS_ON ? [['Replays', REPLAYS_TO, 'From every teacher', 'missed watch again recordings']] : []), ['Timer', IT + 'meditation-timer', '', 'bells countdown']];
 // The topics Insight Timer's own app lists as most popular.
 const POPULAR = [['Sleep', 'sleep'], ['Anxiety', 'anxiety'], ['Stress', 'stress'], ['Mornings', 'morning'], ['Breathwork', 'breathwork'], ['Yoga nidra', 'yoga-nidra'], ['Grief', 'grief'], ['ADHD', 'adhd']];
 // Two alphabetical lists: things to do, then what they help with. Keep new entries in order.
@@ -913,7 +916,8 @@ const NAV = [
   {name: 'Live sessions', items: [['Everything, live now first', ''], ['In the next hour', '?when=hour'], ['This evening', '?when=evening'], ['Tomorrow morning', '?when=morning'], ['Live meditation', '?type=meditation'],
     ['Live yoga', '?type=yoga'], ['Live music', '?type=music'], ['Live talks', '?type=talk'], ['Live tai chi', '?type=taichi'], ['Live Pilates', '?type=pilates'],
     ['Live sleep sessions', '?topic=sleep'], ['Live chanting', '?topic=chanting', 'Mantras and kirtan'], ['Live drumming', '?topic=drumming'], ['Live qigong', '?topic=qigong'],
-    ['Live tarot & oracle', '?topic=tarot'], ['Find a teacher’s live sessions', '?view=teachers'], ['Replays', REPLAYS_TO], ['Ask the Expert', '?view=expert']]},
+    ['Live tarot & oracle', '?topic=tarot'], ['Find a teacher’s live sessions', '?view=teachers'], ['Replays', REPLAYS_TO]]},
+  {name: 'Ask the Expert', items: [['Coming up', '?view=expert', 'Live talks where experts take your questions'], ['Replays', '?view=expert&show=replays', 'Every one you can watch again']]},
   {name: 'Groups', items: [['All groups', IT + 'meditation-groups', 'The public list, biggest first'], ['My groups', 'https://web.insighttimer.com/groups', 'Asks you to sign in'],
     ['Beginner’s Mind', GROUP + 'beginner-s-mind', 'Group for questions about your practice'], ['Daily Gratitude', GROUP + 'daily-gratitude', 'Group for sharing gratitude'],
     ['Deep Sleep', GROUP + 'deep-sleep', 'Group for sleep tips and music'], ['Insight Community', GROUP + 'insight-community', 'Group for everyone on Insight Timer'],
@@ -1035,7 +1039,7 @@ function buildSide(){
     b.onclick = () => { const shut = b.getAttribute('aria-expanded') === 'true'; keepSec(shut ? '' : s.name); showSec(); if (!shut) b.scrollIntoView({block: 'nearest'}); };
     ul.onclick = e => { if (e.target.closest('a')) keepSec(s.name); };
     nav.append(b, ul);
-    if (s.name === 'Live sessions') nav.append(quick('', FEATURES, 'Features'));
+    if (s.name === 'Ask the Expert') nav.append(quick('', FEATURES, 'Features'));
     if (s.name === 'Groups') nav.append(quick(' popular', POPULAR, 'Popular topics'));
   });
   const crisis = link('crisis', IT + 'help-now', 'In crisis? Find someone to talk to now ↗', true);
@@ -1138,7 +1142,7 @@ function renderLibrary(){
   document.getElementById('h1').textContent = t ? t.n : VIEW === 'teachers' ? 'Find a teacher' : 'All topics, A to Z';
   document.getElementById('intro').textContent = VIEW === 'teachers' ? (NEAR_ON ? 'Find who’s closest to you, search' : 'Search') + ' by name, or browse A to Z. Tap a teacher to see their next live sessions.' : t ? 'Choose what kind and how long, and go straight to it on Insight Timer.' : 'Pick a topic, choose how long you’ve got, and go straight to it on Insight Timer.';
   if (VIEW === 'replays' || VIEW === 'expert') {
-    const x = VIEW === 'expert', h = x ? 'Ask the Expert' : 'Replays';
+    const x = VIEW === 'expert', h = x ? (P.get('show') === 'replays' ? 'Ask the Expert replays' : 'Ask the Expert') : 'Replays';
     document.title = h + ' – unofficial Insight Timer guide';
     document.getElementById('h1').textContent = h;
     document.getElementById('intro').textContent = x ? 'Insight Timer’s series of live talks where an expert takes your questions.' : 'Missed a live? These are from every teacher, whether you follow them or not.';
