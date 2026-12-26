@@ -1,8 +1,8 @@
 // Replays from every teacher, for the Replays page, the Ask the Expert page and each teacher's page.
-// They change slowly (one appears a few days after its live and most stay up about two months), so the whole
-// list is asked for twice a day, about 13 requests each time, and reused from the published site in between.
-const REFRESH = 12 * 3600e3;
-const MAX_PAGES = 25;
+// Teachers have 30 days after a live to publish its replay, and it stays up until they take it down, so twice a day
+// only the last RECENT days are asked for again. Once a week the whole list is, to drop ones taken down since.
+const REFRESH = 12 * 3600e3, FULL = 7 * 86400e3, RECENT = 40 * 86400e3;
+const MAX_PAGES = 200;
 const UUID = /^[0-9a-f-]{8,64}$/i;
 const SAFE_ID = /^[A-Za-z0-9_-]{6,200}$/;
 const SAFE_USER = /^[A-Za-z0-9._-]{1,80}$/;
@@ -35,15 +35,20 @@ export async function getReplays(getPage, publishedUrl, now) {
     if (Array.isArray(j?.list) && j.list.length) old = j;
   } catch (e) { console.error('published replays not read: ' + e.message); }
   if (old && now - old.at < REFRESH) return old;
+  const full = !old || now - (old.full || 0) >= FULL;
   try {
+    // The feed is in date order, so skip the older ones we have, less a page in case some were taken down.
+    const from = full ? 0 : Math.max(0, old.list.filter(r => r.s < now - RECENT).length - 200);
     const found = new Map();
+    let first = Infinity;
     for (let p = 0; p < MAX_PAGES; p++) {
-      const page = await getPage(p * 200);
-      for (const x of page) { const r = toReplay(x); if (r) found.set(r.id, r); }
+      const page = await getPage(from + p * 200);
+      for (const x of page) { const r = toReplay(x); if (r) { found.set(r.id, r); first = Math.min(first, r.s); } }
       if (page.length < 200) break;
     }
     if (!found.size) throw new Error('none in the feed');
-    return { at: now, list: [...found.values()].sort((a, b) => b.s - a.s) };
+    if (!full) for (const r of old.list) if (r.s < first && !found.has(r.id)) found.set(r.id, r);
+    return { at: now, full: full ? now : old.full, list: [...found.values()].sort((a, b) => b.s - a.s) };
   } catch (e) {
     console.error('replays not refreshed, keeping the last list: ' + e.message);
     return old || { at: 0, list: [] };
