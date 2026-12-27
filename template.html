@@ -412,8 +412,10 @@ function renderPanel(){
     const box = $('div', 'panel');
     box.append($('h2', '', teacherName ? 'Live sessions with ' + teacherName : 'No live sessions found for this teacher in the next week'));
     if (HANDLES[teacher]) {
+      // Insight Timer tells followers about new lives; phone alerts are switched on per teacher, in the app.
+      box.append($('div', '', 'Follow them on Insight Timer to hear about new lives. For alerts on your phone, tap ⋯ on their page in the app and turn on notifications.'));
       const b = $('div', 'btns');
-      b.append(link('btn', IT + HANDLES[teacher], (teacherName || 'Teacher') + ' on Insight Timer: follow, recordings, courses and more ↗', true));
+      b.append(link('btn', IT + HANDLES[teacher], 'Follow ' + (teacherName || 'this teacher') + ' on Insight Timer ↗', true));
       box.append(b);
     }
     const back = link('', location.pathname, '← All live sessions'); back.style.display = 'inline-block'; back.style.marginTop = '10px';
