@@ -942,6 +942,8 @@ const TOPIC = IT + 'meditation-topics/', TECH = IT + 'techniques/', GROUP = IT +
 // One-tap shortcuts near the top of the menu: features first, then topics.
 // A row must open exactly what it names. Settings, Health stats and account pages have no address that does, so they have no row.
 const FEATURES = [...(LIVES_ONLY ? [['Ask the Expert', '?view=expert', 'Live talks that take your questions', 'experts replays']] : []), ['Find a teacher', '?view=teachers', 'See when they’re next live', 'teachers'], ['Replays', '?view=replays', LIVES_ONLY ? 'Past lives from every teacher' : 'From every teacher', 'missed watch again past recordings'], ...(MAP_ON ? [['World map', '?view=map', 'See where lives come from', 'globe country']] : []), ...(LIVES_ONLY ? [] : [['Timer', IT + 'meditation-timer', '', 'bells countdown']])];
+// The last row of the menu. This page opens without signing in; prices are left to it, since they change.
+const SUPPORT = [['Insight Timer Plus', IT + 'member-plus', 'Paid membership that helps fund Insight Timer', 'subscribe premium support free trial']];
 // The topics Insight Timer's own app lists as most popular.
 const POPULAR = [['Sleep', 'sleep'], ['Anxiety', 'anxiety'], ['Stress', 'stress'], ['Mornings', 'morning'], ['Breathwork', 'breathwork'], ['Yoga nidra', 'yoga-nidra'], ['Grief', 'grief'], ['ADHD', 'adhd']];
 // Two alphabetical lists: things to do, then what they help with. Keep new entries in order.
@@ -1060,7 +1062,7 @@ function sideLink([name, to, note], where){
 // Everything the menu can find: its own entries, then every library topic and its smaller topics.
 let sideAll = null;
 const findList = () => sideAll || (sideAll = [
-  ...FEATURES.map(i => ({i, where: '', text: i[0] + ' ' + (i[3] || ''), name: i[0]})),
+  ...[...FEATURES, ...SUPPORT].map(i => ({i, where: '', text: i[0] + ' ' + (i[3] || ''), name: i[0]})),
   ...NAV.filter(s => s.to != null).map(s => ({i: [s.name, s.to], where: '', text: s.name + ' ' + (s.also || ''), name: s.name})),
   ...NAV.filter(s => s.items).flatMap(s => s.items.filter(i => i[1] != null && hasLives(i[1])).map(i => ({i, where: s.name, text: i[0] + ' ' + (i[2] || '') + ' ' + s.name, name: i[0]}))),
   ...(LIVES_ONLY ? [] : LIBRARY).flatMap(t => [{i: [t.n, t.s], where: 'Topic', text: t.n + ' ' + (t.a || ''), name: t.n}, ...(t.k || []).map(k => ({i: [k[0], t.s + '/' + k[1]], where: t.n, text: k[0], name: k[0]}))]),
@@ -1092,6 +1094,7 @@ function buildSide(){
     if (s.name === (LIVES_ONLY ? 'Live sessions' : 'Ask the Expert')) nav.append(quick('', FEATURES, 'Features'));
     if (s.name === 'Groups') nav.append(quick(' popular', POPULAR, 'Popular topics'));
   });
+  nav.append(quick('', SUPPORT, 'Support Insight Timer'));
   const crisis = link('crisis', IT + 'help-now', 'In crisis? Find someone to talk to now ↗', true);
   find.onfocus = loadFaces;
   find.oninput = () => {
