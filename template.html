@@ -985,7 +985,17 @@ const NAV = [
   {name: 'Help & about', items: [['Help centre', 'https://help.insighttimer.com'], ['Crisis help, by country', IT + 'help-now'], ['The science', IT + 'science'], ['News', IT + 'news'], ['About Insight Timer', IT + 'about']]},
   {name: 'All topics', to: IT + 'meditation-topics'},
 ];
-if (LIVES_ONLY) NAV.splice(1);   // Ask the Expert is a one-tap row in FEATURES instead
+// With only lives in the menu, Ask the Expert is a one-tap row in FEATURES, and the ways to meet people are together here.
+// Insight Timer's website shows what a group is and who's in it; joining and chatting happen in its app.
+if (LIVES_ONLY) NAV.splice(1, NAV.length, {name: 'Connect', items: [
+  ['Groups'], ['All groups', IT + 'meditation-groups', 'Thousands to join, biggest first'], ['My groups', 'https://web.insighttimer.com/groups', 'Asks you to sign in'],
+  ['Popular groups'], ['Beginner’s Mind', GROUP + 'beginner-s-mind', 'Questions about your practice'], ['Daily Gratitude', GROUP + 'daily-gratitude', 'Share what you’re grateful for'],
+  ['Deep Sleep', GROUP + 'deep-sleep', 'Swap sleep tips and music'], ['Insight Community', GROUP + 'insight-community', 'For everyone on Insight Timer'],
+  ['Loving Kindness and Compassion', GROUP + 'loving-kindness-and-compassion', 'Share this practice'], ['Mental Health Self-Care', GROUP + 'mental-health-self-care-group', 'Support each other’s balance'],
+  ['Relationships', GROUP + 'relationships', 'For improving them, not for dating'],
+  ['In person'], ['Retreats', IT + 'retreats', 'Paid stays with a teacher and a group'],
+  ['How to'], ['Add friends', HELPDESK + 'articles/67000664936', 'Steps for the app'], ['Join a group and chat', HELPDESK + 'articles/67000664785', 'Steps for the app'],
+  ['Meditate with a group', HELPDESK + 'articles/67000665074', 'Steps for the app']]});
 // The site is one layer: only live sessions stay here. A topic ('sleep', 'sleep/insomnia') opens its Insight Timer page.
 const goesOut = to => to !== '' && !to.startsWith('?');
 const placeUrl = to => !to ? location.pathname : to.startsWith('?') || to.startsWith('https:') ? to : IT + 'search/' + to.slice(to.indexOf('/') + 1);
@@ -1065,7 +1075,7 @@ function buildSide(){
     else if (!CRISIS.test(t)) p.append(document.createTextNode('Nothing found for “' + t + '”. Try fewer letters. Teachers show here once they’ve scheduled a live session; for anyone else, '), link('', IT + 'meditation-teachers', 'look on Insight Timer ↗', true));
     res.append(p);
   };
-  side.append(head, find, now, nav, res, crisis, $('p', 'sidenote', LIVES_ONLY ? 'Sessions open on Insight Timer.' : 'Live sessions and replays are listed here. Everything else opens on Insight Timer.'));
+  side.append(head, find, now, nav, res, crisis, $('p', 'sidenote', LIVES_ONLY ? 'Sessions and groups open on Insight Timer.' : 'Live sessions and replays are listed here. Everything else opens on Insight Timer.'));
   // Menus never open by themselves. One the visitor opened stays open on the pages they reach through it.
   const cur = NAV.find(s => s.name === openSec);
   if (isHere('') || !cur || !cur.items || !cur.items.some(i => i[1] != null && isHere(i[1]))) keepSec('');
