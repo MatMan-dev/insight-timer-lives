@@ -164,6 +164,7 @@ a.sec[aria-current]{background:#e4eeea;color:var(--accent)}
 .sub{list-style:none;margin:0 0 8px 18px;padding:0;border-left:2px solid #b9d1c8}
 .sub[hidden]{display:none}
 .sub a{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 8px;min-height:42px;padding:7px 16px 7px 14px;font-size:15.5px;text-decoration:none}
+.subcap{padding:10px 16px 4px 14px;color:var(--muted);font-size:13px;font-weight:600}
 .sub a small{flex-basis:100%;color:var(--muted);font-size:13px}
 .sub a[aria-current]{background:#e4eeea;color:var(--accent);font-weight:650}
 .found{margin-left:0;border:0}
@@ -882,15 +883,15 @@ const HELPDESK = 'https://help.insighttimer.com/support/solutions/';
 const TOPIC = IT + 'meditation-topics/', TECH = IT + 'techniques/', GROUP = IT + 'meditation-groups/';
 // One-tap shortcuts near the top of the menu: features first, then topics.
 // A row must open exactly what it names. Settings, Health stats and account pages have no address that does, so they have no row.
-const FEATURES = [...(LIVES_ONLY ? [['Ask the Expert', '?view=expert', 'Live talks that take your questions', 'experts replays']] : []), ['Replays', '?view=replays', LIVES_ONLY ? 'Past lives from every teacher' : 'From every teacher', 'missed watch again past recordings'], ...(LIVES_ONLY ? [] : [['Timer', IT + 'meditation-timer', '', 'bells countdown']])];
+const FEATURES = [...(LIVES_ONLY ? [['Ask the Expert', '?view=expert', 'Live talks that take your questions', 'experts replays']] : []), ['Find a teacher', '?view=teachers', 'See when they’re next live', 'teachers'], ['Replays', '?view=replays', LIVES_ONLY ? 'Past lives from every teacher' : 'From every teacher', 'missed watch again past recordings'], ...(LIVES_ONLY ? [] : [['Timer', IT + 'meditation-timer', '', 'bells countdown']])];
 // The topics Insight Timer's own app lists as most popular.
 const POPULAR = [['Sleep', 'sleep'], ['Anxiety', 'anxiety'], ['Stress', 'stress'], ['Mornings', 'morning'], ['Breathwork', 'breathwork'], ['Yoga nidra', 'yoga-nidra'], ['Grief', 'grief'], ['ADHD', 'adhd']];
 // Two alphabetical lists: things to do, then what they help with. Keep new entries in order.
 const NAV = [
-  {name: 'Live sessions', items: [['Everything, live now first', ''], ['In the next hour', '?when=hour'], ['This evening', '?when=evening'], ['Tomorrow morning', '?when=morning'], ['Live meditation', '?type=meditation'],
-    ['Live yoga', '?type=yoga'], ['Live music', '?type=music'], ['Live talks', '?type=talk'], ['Live tai chi', '?type=taichi'], ['Live Pilates', '?type=pilates'],
-    ['Live sleep sessions', '?topic=sleep'], ['Live chanting', '?topic=chanting', 'Mantras and kirtan'], ['Live drumming', '?topic=drumming'], ['Live qigong', '?topic=qigong'],
-    ['Live tarot & oracle', '?topic=tarot'], ['Find a teacher’s live sessions', '?view=teachers']]},
+  // An entry with only a name is a small heading.
+  {name: 'Live sessions', items: [['By type'], ['Chanting', '?topic=chanting', 'Mantras and kirtan'], ['Drumming', '?topic=drumming'], ['Meditation', '?type=meditation'], ['Music', '?type=music'],
+    ['Pilates', '?type=pilates'], ['Qigong', '?topic=qigong'], ['Sleep', '?topic=sleep'], ['Tai chi', '?type=taichi'], ['Talks', '?type=talk'], ['Tarot & oracle', '?topic=tarot'], ['Yoga', '?type=yoga'],
+    ['By time'], ['In the next hour', '?when=hour'], ['This evening', '?when=evening'], ['Tomorrow morning', '?when=morning']]},
   {name: 'Ask the Expert', items: [['Coming up', '?view=expert', 'Live talks where experts take your questions'], ['Replays', '?view=expert&show=replays', 'Every one you can watch again']]},
   {name: 'Groups', items: [['All groups', IT + 'meditation-groups', 'The public list, biggest first'], ['My groups', 'https://web.insighttimer.com/groups', 'Asks you to sign in'],
     ['Beginner’s Mind', GROUP + 'beginner-s-mind', 'Group for questions about your practice'], ['Daily Gratitude', GROUP + 'daily-gratitude', 'Group for sharing gratitude'],
@@ -993,9 +994,15 @@ let sideAll = null;
 const findList = () => sideAll || (sideAll = [
   ...FEATURES.map(i => ({i, where: '', text: i[0] + ' ' + (i[3] || ''), name: i[0]})),
   ...NAV.filter(s => s.to != null).map(s => ({i: [s.name, s.to], where: '', text: s.name + ' ' + (s.also || ''), name: s.name})),
-  ...NAV.filter(s => s.items).flatMap(s => s.items.map(i => ({i, where: s.name, text: i[0] + ' ' + (i[2] || '') + ' ' + s.name, name: i[0]}))),
+  ...NAV.filter(s => s.items).flatMap(s => s.items.filter(i => i[1] != null && hasLives(i[1])).map(i => ({i, where: s.name, text: i[0] + ' ' + (i[2] || '') + ' ' + s.name, name: i[0]}))),
   ...(LIVES_ONLY ? [] : LIBRARY).flatMap(t => [{i: [t.n, t.s], where: 'Topic', text: t.n + ' ' + (t.a || ''), name: t.n}, ...(t.k || []).map(k => ({i: [k[0], t.s + '/' + k[1]], where: t.n, text: k[0], name: k[0]}))]),
 ]);
+// A type with nothing coming up (often tai chi or qigong) has no row until someone schedules one.
+const hasLives = to => {
+  const q = new URLSearchParams(to || ''), ty = FROM_URL[q.get('type')], tp = q.get('topic');
+  const m = (ty || tp) && MENU.find(x => ty ? x.type === ty : x.slug === tp);
+  return !m || current(Date.now()).some(m.test);
+};
 function buildSide(){
   const head = $('div', 'sidehead'), h = $('h2', '', 'Menu'), x = $('button', 'close', '✕');
   h.id = 'sideh'; x.setAttribute('aria-label', 'Close menu'); x.onclick = () => sideMenu.close(); x.hidden = true; x.id = 'sidex';
@@ -1010,7 +1017,7 @@ function buildSide(){
     if (s.cap) { nav.append($('p', 'sidecap', s.cap)); return; }
     if (s.to != null) { const a = link('sec', placeUrl(s.to), s.name, goesOut(s.to)); a.dataset.to = s.to; nav.append(a); return; }
     const b = $('button', 'sec', s.name), ul = $('ul', 'sub'); b.type = 'button'; ul.id = 'sub' + n++;
-    b.dataset.sec = s.name; b.setAttribute('aria-controls', ul.id); ul.append(...s.items.map(i => sideLink(i)));
+    b.dataset.sec = s.name; b.setAttribute('aria-controls', ul.id); ul.append(...s.items.filter(i => hasLives(i[1])).map(i => i[1] == null ? $('li', 'subcap', i[0]) : sideLink(i)));
     b.onclick = () => { const shut = b.getAttribute('aria-expanded') === 'true'; keepSec(shut ? '' : s.name); showSec(); if (!shut) b.scrollIntoView({block: 'nearest'}); };
     ul.onclick = e => { if (e.target.closest('a')) keepSec(s.name); };
     nav.append(b, ul);
@@ -1042,7 +1049,7 @@ function buildSide(){
   side.append(head, find, now, nav, res, crisis, $('p', 'sidenote', LIVES_ONLY ? 'Sessions open on Insight Timer.' : 'Live sessions and replays are listed here. Everything else opens on Insight Timer.'));
   // Menus never open by themselves. One the visitor opened stays open on the pages they reach through it.
   const cur = NAV.find(s => s.name === openSec);
-  if (isHere('') || !cur || !cur.items || !cur.items.some(i => isHere(i[1]))) keepSec('');
+  if (isHere('') || !cur || !cur.items || !cur.items.some(i => i[1] != null && isHere(i[1]))) keepSec('');
   document.body.classList.add('haside');
   const place = () => { if (wide.matches) { if (sideMenu.open) sideMenu.close(); document.getElementById('side').append(side); } else sideMenu.append(side); x.hidden = wide.matches; };
   place(); wide.addEventListener('change', place);
