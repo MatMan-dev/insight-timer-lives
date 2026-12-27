@@ -254,7 +254,9 @@ function status(e, now){
 }
 const P = new URLSearchParams(location.search);
 const IT = 'https://insighttimer.com/';
-const VIEW = P.get('teacher') ? 'live' : !P.has('need') && ['library', 'teachers', 'replays', 'expert'].includes(P.get('view')) ? P.get('view') : 'live';
+// The menu holds only live sessions, their replays and teachers. Set this to false to bring back the topics, courses, groups and the rest.
+const LIVES_ONLY = true;
+const VIEW = P.get('teacher') ? 'live' : !P.has('need') && [...(LIVES_ONLY ? [] : ['library']), 'teachers', 'replays', 'expert'].includes(P.get('view')) ? P.get('view') : 'live';
 const HANDLES = DATA.handles || {};   // teachers' exact page names; Insight Timer's addresses are case-sensitive
 // Insight Timer has no Tai Chi or Pilates category, so these match words in the title or description.
 const TAGS = {'Tai Chi': /\b(tai[ -]?chi|taiji|t'ai chi)\b/i, 'Pilates': /\bpilates\b/i};
@@ -485,7 +487,7 @@ function render(){
     r0.append(b);
   }
   const lt = topic ? LIBRARY.find(t => t.l === topic.slug) : filter !== 'ALL' && LIBRARY.find(t => t.l === 'type:' + filter);
-  if (lt && !teacher) r0.append(link('chip', IT + 'search/' + lt.s, 'Recordings: ' + lt.n + ' ↗', true));
+  if (lt && !teacher && !LIVES_ONLY) r0.append(link('chip', IT + 'search/' + lt.s, 'Recordings: ' + lt.n + ' ↗', true));
   const s = $('input'); s.type = 'search'; s.placeholder = 'Search title or teacher…'; s.value = q;
   s.oninput = () => { q = s.value; draw(); };
   // A short list to pick from. Leaving it after a choice lets the every-minute refresh carry on.
@@ -880,7 +882,7 @@ const HELPDESK = 'https://help.insighttimer.com/support/solutions/';
 const TOPIC = IT + 'meditation-topics/', TECH = IT + 'techniques/', GROUP = IT + 'meditation-groups/';
 // One-tap shortcuts near the top of the menu: features first, then topics.
 // A row must open exactly what it names. Settings, Health stats and account pages have no address that does, so they have no row.
-const FEATURES = [['Replays', '?view=replays', 'From every teacher', 'missed watch again recordings'], ['Timer', IT + 'meditation-timer', '', 'bells countdown']];
+const FEATURES = [['Replays', '?view=replays', LIVES_ONLY ? 'Past lives from every teacher' : 'From every teacher', 'missed watch again past recordings'], ...(LIVES_ONLY ? [] : [['Timer', IT + 'meditation-timer', '', 'bells countdown']])];
 // The topics Insight Timer's own app lists as most popular.
 const POPULAR = [['Sleep', 'sleep'], ['Anxiety', 'anxiety'], ['Stress', 'stress'], ['Mornings', 'morning'], ['Breathwork', 'breathwork'], ['Yoga nidra', 'yoga-nidra'], ['Grief', 'grief'], ['ADHD', 'adhd']];
 // Two alphabetical lists: things to do, then what they help with. Keep new entries in order.
@@ -968,6 +970,7 @@ const NAV = [
   {name: 'Help & about', items: [['Help centre', 'https://help.insighttimer.com'], ['Crisis help, by country', IT + 'help-now'], ['The science', IT + 'science'], ['News', IT + 'news'], ['About Insight Timer', IT + 'about']]},
   {name: 'All topics', to: IT + 'meditation-topics'},
 ];
+if (LIVES_ONLY) NAV.splice(NAV.findIndex(s => s.name === 'Groups'));
 // The site is one layer: only live sessions stay here. A topic ('sleep', 'sleep/insomnia') opens its Insight Timer page.
 const goesOut = to => to !== '' && !to.startsWith('?');
 const placeUrl = to => !to ? location.pathname : to.startsWith('?') || to.startsWith('https:') ? to : IT + 'search/' + to.slice(to.indexOf('/') + 1);
@@ -991,13 +994,13 @@ const findList = () => sideAll || (sideAll = [
   ...FEATURES.map(i => ({i, where: '', text: i[0] + ' ' + (i[3] || ''), name: i[0]})),
   ...NAV.filter(s => s.to != null).map(s => ({i: [s.name, s.to], where: '', text: s.name + ' ' + (s.also || ''), name: s.name})),
   ...NAV.filter(s => s.items).flatMap(s => s.items.map(i => ({i, where: s.name, text: i[0] + ' ' + (i[2] || '') + ' ' + s.name, name: i[0]}))),
-  ...LIBRARY.flatMap(t => [{i: [t.n, t.s], where: 'Topic', text: t.n + ' ' + (t.a || ''), name: t.n}, ...(t.k || []).map(k => ({i: [k[0], t.s + '/' + k[1]], where: t.n, text: k[0], name: k[0]}))]),
+  ...(LIVES_ONLY ? [] : LIBRARY).flatMap(t => [{i: [t.n, t.s], where: 'Topic', text: t.n + ' ' + (t.a || ''), name: t.n}, ...(t.k || []).map(k => ({i: [k[0], t.s + '/' + k[1]], where: t.n, text: k[0], name: k[0]}))]),
 ]);
 function buildSide(){
   const head = $('div', 'sidehead'), h = $('h2', '', 'Menu'), x = $('button', 'close', '✕');
   h.id = 'sideh'; x.setAttribute('aria-label', 'Close menu'); x.onclick = () => sideMenu.close(); x.hidden = true; x.id = 'sidex';
   head.append(h, x);
-  const find = $('input', 'sidefind'); find.type = 'search'; find.placeholder = 'Find anything…'; find.setAttribute('aria-label', 'Find anything in the menu');
+  const find = $('input', 'sidefind'); find.type = 'search'; find.placeholder = LIVES_ONLY ? 'Find a live or a teacher…' : 'Find anything…'; find.setAttribute('aria-label', LIVES_ONLY ? 'Find a live session or a teacher' : 'Find anything in the menu');
   const now = link('onnow', location.pathname, null); now.append($('i'), $('span', '', 'Live now')); now.id = 'onnow';
   const nav = $('nav'), res = $('div'); nav.setAttribute('aria-label', 'Whole site'); res.hidden = true;
   const quick = (cls, items, label) => { const ul = $('ul', 'sub quick' + cls); ul.setAttribute('aria-label', label); ul.append(...items.map(i => sideLink(i))); return ul; };
@@ -1011,7 +1014,7 @@ function buildSide(){
     b.onclick = () => { const shut = b.getAttribute('aria-expanded') === 'true'; keepSec(shut ? '' : s.name); showSec(); if (!shut) b.scrollIntoView({block: 'nearest'}); };
     ul.onclick = e => { if (e.target.closest('a')) keepSec(s.name); };
     nav.append(b, ul);
-    if (s.name === 'Ask the Expert') nav.append(quick('', FEATURES, 'Features'));
+    if (s.name === (LIVES_ONLY ? 'Live sessions' : 'Ask the Expert')) nav.append(quick('', FEATURES, 'Features'));
     if (s.name === 'Groups') nav.append(quick(' popular', POPULAR, 'Popular topics'));
   });
   const crisis = link('crisis', IT + 'help-now', 'In crisis? Find someone to talk to now ↗', true);
@@ -1032,11 +1035,11 @@ function buildSide(){
     if (people.length <= 3) { teachers(); menu(); } else { menu(); teachers(); }
     group('Live sessions', sessions.slice(0, 5).map(e => sideLink([e.ti, IT + 'events/' + e.id], when(e) + (e.w ? ' · ' + e.w : ''))));
     const p = $('p', 'sidenote'); p.style.marginBottom = '12px';
-    if (hits.length || people.length || sessions.length) p.append(link('', '?view=library&q=' + encodeURIComponent(t), 'See “' + t + '” on a full page'));
+    if (hits.length || people.length || sessions.length) { if (!LIVES_ONLY) p.append(link('', '?view=library&q=' + encodeURIComponent(t), 'See “' + t + '” on a full page')); }
     else if (!CRISIS.test(t)) p.append(document.createTextNode('Nothing found for “' + t + '”. Try fewer letters. Teachers show here once they’ve scheduled a live session; for anyone else, '), link('', IT + 'meditation-teachers', 'look on Insight Timer ↗', true));
     res.append(p);
   };
-  side.append(head, find, now, nav, res, crisis, $('p', 'sidenote', 'Live sessions and replays are listed here. Everything else opens on Insight Timer.'));
+  side.append(head, find, now, nav, res, crisis, $('p', 'sidenote', LIVES_ONLY ? 'Sessions open on Insight Timer.' : 'Live sessions and replays are listed here. Everything else opens on Insight Timer.'));
   // Menus never open by themselves. One the visitor opened stays open on the pages they reach through it.
   const cur = NAV.find(s => s.name === openSec);
   if (isHere('') || !cur || !cur.items || !cur.items.some(i => isHere(i[1]))) keepSec('');
