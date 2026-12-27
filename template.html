@@ -69,6 +69,7 @@ h2 .dot{width:9px;height:9px;border-radius:50%;background:var(--live);animation:
 .type{position:absolute;bottom:10px;right:10px;background:rgba(29,27,25,.75);color:#fff;border-radius:8px;padding:3px 8px;font-size:11px;letter-spacing:.04em;text-transform:uppercase}
 .body{padding:12px 14px 6px;display:flex;flex-direction:column;gap:8px}
 .title{font-weight:650;font-size:15.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.desc.cut{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .desc{color:var(--muted);font-size:13px;white-space:pre-line;overflow-wrap:anywhere}
 .foot{margin-top:auto;padding:4px 14px 12px;display:flex;flex-direction:column;gap:6px}
 .who{display:flex;align-items:center;gap:8px;font-size:13.5px;text-decoration:none}
@@ -359,25 +360,26 @@ let DESC = null, descP = null;
 const loadDesc = () => descP || (descP = fetch('desc.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(j => (DESC = j && typeof j === 'object' ? j : {})));
 const openRemind = new Set();   // the same for "Remind me"
 const openDesc = new Set();   // cards whose description is open, so the every-minute refresh keeps them open
-// The description sits under the title, outside the card's link, closed until someone taps "About this session".
+// The start of the description sits under the title, outside the card's link, and "Read more" opens the rest.
+// Short ones that already fit have no button; how much fits depends on the card's width.
+const fits = new ResizeObserver(list => list.map(({target: x}) => [x, x.scrollHeight > x.clientHeight + 1]).forEach(([x, cut]) => { if (x.classList.contains('cut')) x.nextSibling.hidden = !cut; }));
 function descBlock(ev){
   const key = ev.id + '-' + ev.s;
-  const wrap = $('div', 'dw');
-  const text = $('div', 'desc');
-  const btn = $('button', 'more', 'About this session ▾');
+  const wrap = $('div', 'dw'), text = $('div', 'desc'), btn = $('button', 'more');
   let open = false;
   const show = o => {
     open = o;
-    text.textContent = o ? ((DESC && DESC[ev.id]) || ev.d) : '';
-    text.hidden = !o;
-    btn.textContent = o ? 'Show less ▴' : 'About this session ▾';
+    text.textContent = (o && DESC && DESC[ev.id]) || ev.d;
+    text.classList.toggle('cut', !o);
+    btn.textContent = o ? 'Show less' : 'Read more'; btn.setAttribute('aria-expanded', o);
   };
+  btn.type = 'button';
   btn.onclick = async () => {
     if (!open) { openDesc.add(key); if (!DESC) { btn.textContent = 'Loading…'; await loadDesc(); } show(true); }
     else { openDesc.delete(key); show(false); }
   };
-  text.hidden = true; wrap.append(btn, text);
-  if (openDesc.has(key)) show(true);
+  wrap.append(text, btn); show(openDesc.has(key));
+  if (ev.d.length < 200) fits.observe(text);
   return wrap;
 }
 function card(ev, live, st, dated){
@@ -401,8 +403,9 @@ function card(ev, live, st, dated){
   body.append($('div', 'title', ev.ti));
   a.append(pic, body);
   const foot = $('div', 'foot');
-  const who = ev.u ? link('who', '?teacher=' + encodeURIComponent(ev.u)) : $('div', 'who');
-  who.title = ev.u ? 'All sessions with ' + ev.w : '';
+  // The teacher's photo and name open their own Insight Timer page.
+  const who = HANDLES[ev.u] ? link('who', IT + HANDLES[ev.u], null, true) : ev.u ? link('who', '?teacher=' + encodeURIComponent(ev.u)) : $('div', 'who');
+  if (HANDLES[ev.u]) who.title = ev.w + ' on Insight Timer';
   if (avatar) { const ai = new Image(); ai.loading = 'lazy'; ai.alt = ''; ai.src = avatar; ai.addEventListener('error', () => ai.remove()); who.append(ai); }
   who.append($('span', '', ev.w));
   // The picture already says when it starts and ends, so only add what it doesn't.
@@ -410,9 +413,8 @@ function card(ev, live, st, dated){
   if (dated && !live) bits.push(dayLabel(ev.s));
   if (ev.n) bits.push(ev.n.toLocaleString() + ' attending');
   foot.append(who);
-  // Straight to the teacher's own page, and to anything of theirs that can be watched again.
+  // Anything of theirs that can be watched again.
   const tl = $('div', 'tlinks'), n = (DATA.replays || {})[ev.u];
-  if (HANDLES[ev.u]) tl.append(link('', IT + HANDLES[ev.u], 'Profile ↗', true));
   if (n && !teacher) tl.append(link('', '?teacher=' + encodeURIComponent(ev.u) + '#replays', n + (n === 1 ? ' replay' : ' replays')));
   if (tl.firstChild) foot.append(tl);
   if (bits.length) foot.append($('div', 'meta', bits.join(' · ')));
