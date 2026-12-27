@@ -19,7 +19,7 @@ for (let a = 65; a < 91; a++) for (let b = 65; b < 91; b++) {
 Object.assign(COUNTRY, { usa: 'US', us: 'US', uk: 'GB', england: 'GB', scotland: 'GB', wales: 'GB', 'northern ireland': 'GB', turkey: 'TR', 'czech republic': 'CZ' });
 
 const STREET = /\b(rd|road|street|ave|avenue|blvd|boulevard|lane|ln|drive|dr|highway|hwy|soi|str|strasse|straße|calle|rue)\.?$|\bst\.?$/i;
-// "Wappingers Falls, NY 12590, USA" becomes "Wappingers Falls, NY, USA". A few teachers' profiles hold a full
+// "Springfield, IL 62701, USA" becomes "Springfield, IL, USA". A few teachers' profiles hold a full
 // street address, so postcodes, house numbers and street names never reach the page.
 export function tidyPlace(raw) {
   const parts = String(raw || '').split(',').map(p => p.trim()).filter(Boolean);
