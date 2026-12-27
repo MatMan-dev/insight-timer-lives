@@ -212,6 +212,12 @@ const pageIds = new Set([...events, ...later].map(e => e.id));
 writeFileSync(out('desc.json'), JSON.stringify(Object.fromEntries(Object.entries(fullDesc).filter(([id, d]) => d && pageIds.has(id)))));
 // Loaded by the page only on the Replays, Ask the Expert and teacher pages.
 writeFileSync(out('replays.json'), JSON.stringify(replays));
+// Teachers' photo ids, newest source last. Loaded by the page only when someone looks for a teacher.
+const faces = {};
+for (const r of [...replays.list].reverse()) if (r.u && r.a) faces[r.u.toLowerCase()] = r.a;
+for (const [u, x] of Object.entries(teacherInfo)) if (x.a) faces[u] = x.a;
+for (const e of all) if (e.u && e.a) faces[e.u] = e.a;
+writeFileSync(out('faces.json'), JSON.stringify(Object.fromEntries(Object.keys(sortedTeachers).filter(u => faces[u]).map(u => [u, faces[u]]))));
 // Loaded by the page only when someone looks for teachers near a town.
 if (nearOn) writeFileSync(out('teacher-info.json'), JSON.stringify(Object.fromEntries(Object.entries(teacherInfo).filter(([, x]) => x.p).map(([u, { p, ...x }]) => [u, x]))));
 if (nearOn) cpSync(new URL('./places/', import.meta.url), out('places/'), { recursive: true });
