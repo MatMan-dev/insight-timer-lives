@@ -76,13 +76,9 @@ h2 .dot{width:9px;height:9px;border-radius:50%;background:var(--live);animation:
 .who:hover span{text-decoration:underline}
 .who img{width:24px;height:24px;border-radius:50%;object-fit:cover;background:var(--line)}
 .meta{color:var(--muted);font-size:12.5px}
-.remind{font-size:12.5px;color:var(--accent)}
-.remind summary{display:inline-block;padding:4px 0;font-weight:600;cursor:pointer;list-style:none}
-.remind summary::-webkit-details-marker{display:none}
-.remind summary::after{content:' ▾'}
-.remind[open] summary::after{content:' ▴'}
-.remind summary:focus-visible{outline:3px solid #7fb3a2;outline-offset:1px}
-.ways a{display:block;padding:6px 0;color:var(--accent)}
+.remind{align-self:flex-start;padding:4px 0;font-size:12.5px;font-weight:600;color:var(--accent);text-decoration:none}
+.remind:hover{text-decoration:underline}
+.remind:focus-visible{outline:3px solid #7fb3a2;outline-offset:1px}
 .xp{position:absolute;left:10px;bottom:10px;background:rgba(255,255,255,.95);color:var(--accent);border-radius:8px;padding:3px 8px;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
 .tlinks{display:flex;flex-wrap:wrap;gap:0 14px;font-size:12.5px}
 .tlinks a{padding:4px 0;color:var(--accent);font-weight:600;text-decoration:none}
@@ -340,7 +336,6 @@ const $ = (t, cls, txt) => { const n = document.createElement(t); if (cls) n.cla
 const link = (cls, href, txt, blank) => { const a = $('a', cls, txt); a.href = href; if (blank) { a.target = '_blank'; a.rel = 'noopener'; } return a; };
 const fmtTime = ms => new Date(ms).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
 const dayKey = ms => new Date(ms).toDateString();
-const gdate = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 function dayLabel(ms){
   const d = new Date(ms), t = new Date(), tm = new Date(Date.now() + 864e5);
   if (d.toDateString() === t.toDateString()) return 'Later today';
@@ -358,7 +353,6 @@ function inWhen(e, now){
 // Full descriptions live in desc.json, fetched the first time someone opens one.
 let DESC = null, descP = null;
 const loadDesc = () => descP || (descP = fetch('desc.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(j => (DESC = j && typeof j === 'object' ? j : {})));
-const openRemind = new Set();   // the same for "Remind me"
 const openDesc = new Set();   // cards whose description is open, so the every-minute refresh keeps them open
 // The start of the description sits under the title, outside the card's link, and "Read more" opens the rest.
 // Short ones that already fit have no button; how much fits depends on the card's width.
@@ -418,15 +412,8 @@ function card(ev, live, st, dated){
   if (n && !teacher) tl.append(link('', '?teacher=' + encodeURIComponent(ev.u) + '#replays', n + (n === 1 ? ' replay' : ' replays')));
   if (tl.firstChild) foot.append(tl);
   if (bits.length) foot.append($('div', 'meta', bits.join(' · ')));
-  if (!live) {
-    const key = ev.id + '-' + ev.s, r = $('details', 'remind'), ways = $('div', 'ways');
-    r.open = openRemind.has(key); r.ontoggle = () => { r.open ? openRemind.add(key) : openRemind.delete(key); };
-    const g = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(ev.ti + (ev.w ? ' – ' + ev.w : '')) +
-      '&dates=' + gdate(ev.s) + '/' + gdate(ev.e) + '&details=' + encodeURIComponent('Join live (free): ' + url) + '&location=' + encodeURIComponent(url);
-    ways.append(link('', url, 'Insight Timer', true), link('', 'e/' + key + '.ics', 'Apple or Outlook calendar'), link('', g, 'Google Calendar', true));
-    r.append($('summary', '', 'Remind me'), ways);
-    foot.append(r);
-  }
+  // Insight Timer's own page for the session has its reminder (Attend) and its own Add To Calendar button.
+  if (!live) foot.append(link('remind', url, 'Remind me ↗', true));
   c.append(a);
   if (ev.d) c.append(descBlock(ev));
   c.append(foot);
