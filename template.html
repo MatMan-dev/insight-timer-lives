@@ -139,6 +139,43 @@ input.big{display:block;width:100%;max-width:620px;margin:18px 0 0;padding:13px 
 .person .links{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:auto}
 .person .links a{color:var(--accent);font-weight:600;font-size:14px;min-height:40px;display:inline-flex;align-items:center;text-decoration:none}
 .person a:focus-visible{outline:3px solid #7fb3a2;outline-offset:1px}
+/* The world map page */
+.maptools{margin-top:18px;gap:10px 14px}
+.maptools .go{margin:0;border:0;font-family:inherit;cursor:pointer}
+.mapfind:not(:empty){margin-top:12px}
+.mapfind .go{margin:0;font-family:inherit;cursor:pointer}
+.mapfind .town{flex-basis:200px}
+.mapview{position:relative;height:clamp(230px,50vw,520px);margin-top:14px;border-radius:16px;overflow:hidden;background:#d5e4e3;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
+.mapview.zoomed{touch-action:none}
+.mapview:active{cursor:grabbing}
+.mapview canvas{position:absolute;inset:0;width:100%;height:100%}
+.dots{position:absolute;inset:0;pointer-events:none}
+.dot{position:absolute;left:-20px;top:-20px;width:40px;height:40px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer;pointer-events:auto;font:inherit}
+.dot i{display:grid;place-items:center;border-radius:50%;background:var(--accent);color:#fff;border:2px solid #fff;box-shadow:0 1px 5px rgba(29,27,25,.35);font-style:normal;font-size:13px;font-weight:700}
+.dot.on,.dot.some{z-index:1}
+.dot.on i{background:var(--live)}
+.dot.some i{position:relative}
+.dot.some i::after{content:'';position:absolute;top:-5px;right:-4px;width:12px;height:12px;border-radius:50%;background:var(--live);border:2px solid #fff}
+.dot:hover i,.dot.picked i{box-shadow:0 0 0 3px var(--ink)}
+.dot:focus-visible{outline:none}
+.dot:focus-visible i{box-shadow:0 0 0 4px #7fb3a2}
+.dot em{position:absolute;left:50%;transform:translateX(-50%);margin-top:20px;font-style:normal;font-size:12.5px;font-weight:600;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none}
+.you{position:absolute;left:-8px;top:-8px;width:16px;height:16px;border-radius:50%;background:#1d1b19;border:3px solid #fff;box-shadow:0 1px 6px rgba(29,27,25,.5);z-index:2}
+.you[hidden]{display:none}
+.you span{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:650}
+.mapbar{margin-top:14px}
+.mapbar:empty{display:none}
+.mapbar .chip{border-color:var(--accent);color:var(--accent);font-weight:600;padding:9px 16px}
+.zooms{position:absolute;left:10px;bottom:10px;z-index:3;display:grid;border-radius:12px;overflow:hidden;box-shadow:0 1px 6px rgba(29,27,25,.25)}
+.zooms button{width:44px;height:44px;border:0;background:#fff;color:var(--ink);font:inherit;font-size:22px;line-height:1;cursor:pointer}
+.zooms button+button{border-top:1px solid var(--line)}
+.zooms button:disabled{color:#b8b2aa;cursor:default}
+.zooms button:focus-visible{outline:3px solid #7fb3a2;outline-offset:-3px}
+.maphead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;margin-top:22px}
+.maphead h2{margin:0;font-size:19px}
+.maphead .more{font-size:14.5px;padding:8px 0}
+.town1 b{display:block;color:var(--ink);font-weight:650}
+.town1 a{display:block;color:var(--accent);font-weight:600;text-decoration:none;padding:3px 0}
 /* The whole-site menu: a column on wide screens, a panel that slides in from the side on smaller ones. */
 .side{display:none}
 .topbar{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin:0 0 18px}
@@ -200,6 +237,7 @@ footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid va
   <h1 id="h1"><a href="./">Every Insight Timer live session</a></h1>
   <p id="intro">Tap a session to join it on Insight Timer. Times are in your time zone (<span id="tz"></span>).</p>
   <p class="unoff">Unofficial list. Not affiliated with or endorsed by Insight Timer.</p>
+  <div class="row mapbar" id="mapbar"></div>
 </header>
 <div id="stale"></div>
 <div id="panel"></div>
@@ -208,7 +246,7 @@ footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid va
 <main class="lib" id="lib" hidden></main>
 <dialog class="menu" id="sidemenu" aria-labelledby="sideh"></dialog>
 <footer>
-  <span id="towncredit">Town positions from <a href="https://www.geonames.org">GeoNames</a> (CC BY 4.0).</span> Updated about every 30 minutes, last <span id="upd"></span>.
+  <span id="towncredit">Town positions from <a href="https://www.geonames.org">GeoNames</a> (CC BY 4.0), map from <a href="https://www.naturalearthdata.com">Natural Earth</a>.</span> Updated about every 30 minutes, last <span id="upd"></span>.
 </footer>
 </div>
 <script>
@@ -261,7 +299,9 @@ const P = new URLSearchParams(location.search);
 const IT = 'https://insighttimer.com/';
 // The menu holds only live sessions, their replays and teachers. Set this to false to bring back the topics, courses, groups and the rest.
 const LIVES_ONLY = true;
-const VIEW = P.get('teacher') ? 'live' : !P.has('need') && [...(LIVES_ONLY ? [] : ['library']), 'teachers', 'replays', 'expert'].includes(P.get('view')) ? P.get('view') : 'live';
+// The world map of live sessions (map.js). Set this to false to take it, and the town data it needs, off the site.
+const MAP_ON = true;
+const VIEW = P.get('teacher') ? 'live' : !P.has('need') && [...(LIVES_ONLY ? [] : ['library']), 'teachers', 'replays', 'expert', ...(MAP_ON ? ['map'] : [])].includes(P.get('view')) ? P.get('view') : 'live';
 const HANDLES = DATA.handles || {};   // teachers' exact page names; Insight Timer's addresses are case-sensitive
 // Insight Timer has no Tai Chi or Pilates category, so these match words in the title or description.
 const TAGS = {'Tai Chi': /\b(tai[ -]?chi|taiji|t'ai chi)\b/i, 'Pilates': /\bpilates\b/i};
@@ -897,7 +937,7 @@ const HELPDESK = 'https://help.insighttimer.com/support/solutions/';
 const TOPIC = IT + 'meditation-topics/', TECH = IT + 'techniques/', GROUP = IT + 'meditation-groups/';
 // One-tap shortcuts near the top of the menu: features first, then topics.
 // A row must open exactly what it names. Settings, Health stats and account pages have no address that does, so they have no row.
-const FEATURES = [...(LIVES_ONLY ? [['Ask the Expert', '?view=expert', 'Live talks that take your questions', 'experts replays']] : []), ['Find a teacher', '?view=teachers', 'See when they’re next live', 'teachers'], ['Replays', '?view=replays', LIVES_ONLY ? 'Past lives from every teacher' : 'From every teacher', 'missed watch again past recordings'], ...(LIVES_ONLY ? [] : [['Timer', IT + 'meditation-timer', '', 'bells countdown']])];
+const FEATURES = [...(LIVES_ONLY ? [['Ask the Expert', '?view=expert', 'Live talks that take your questions', 'experts replays']] : []), ['Find a teacher', '?view=teachers', 'See when they’re next live', 'teachers'], ['Replays', '?view=replays', LIVES_ONLY ? 'Past lives from every teacher' : 'From every teacher', 'missed watch again past recordings'], ...(MAP_ON ? [['World map', '?view=map', 'See the lives nearest to you', 'near me nearest local location town city country']] : []), ...(LIVES_ONLY ? [] : [['Timer', IT + 'meditation-timer', '', 'bells countdown']])];
 // The topics Insight Timer's own app lists as most popular.
 const POPULAR = [['Sleep', 'sleep'], ['Anxiety', 'anxiety'], ['Stress', 'stress'], ['Mornings', 'morning'], ['Breathwork', 'breathwork'], ['Yoga nidra', 'yoga-nidra'], ['Grief', 'grief'], ['ADHD', 'adhd']];
 // Two alphabetical lists: things to do, then what they help with. Keep new entries in order.
@@ -1119,20 +1159,28 @@ function renderLibrary(){
     document.getElementById('h1').textContent = h;
     document.getElementById('intro').textContent = x ? 'Insight Timer’s series of live talks where an expert takes your questions.' : 'Missed a live? These are from every teacher, whether you follow them or not.';
     (x ? expertPage : replaysPage)();
+  } else if (VIEW === 'map') {
+    document.title = 'World map of live sessions – unofficial Insight Timer guide';
+    document.getElementById('h1').textContent = 'World map of live sessions';
+    document.getElementById('intro').textContent = 'Each dot is a teacher’s home town. Tap one to see their lives; red means live now. They’re all online, so you can join from anywhere.';
+    const s = $('script'); s.src = 'map.js?' + DATA.updated; s.onload = () => mapPage();
+    s.onerror = () => libPage.append($('p', 'empty', 'The map didn’t load. Check your connection and try again.'));
+    document.body.append(s);
   } else findPage();
 }
 if (teacherName) { document.title = teacherName + ' – live sessions on Insight Timer'; document.getElementById('h1').textContent = teacherName + "'s live sessions"; }
 else if (filter === 'Yoga') { document.title = 'Every Insight Timer live yoga class – unofficial list'; }
 if (VIEW === 'live') document.getElementById('tz').textContent = Intl.DateTimeFormat().resolvedOptions().timeZone || 'local';
-document.getElementById('towncredit').hidden = !NEAR_ON;
+document.getElementById('towncredit').hidden = !NEAR_ON && VIEW !== 'map';
 document.getElementById('upd').textContent = new Date(DATA.updated).toLocaleString([], {weekday:'short', hour:'2-digit', minute:'2-digit'});
 if (Date.now() - DATA.updated > 3 * 36e5) {
   const st = $('div', 'stale', '⚠️ This list hasn\'t updated since ' + new Date(DATA.updated).toLocaleString([], {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) + '. Sessions may have changed, so check the Insight Timer app to be sure.');
   document.getElementById('stale').append(st);
 }
 buildSide();
+if (MAP_ON && VIEW === 'live' && !teacher) document.getElementById('mapbar').append(link('chip', '?view=map&near', 'Lives nearest to me'), link('chip', '?view=map', 'World map'));
 if (VIEW === 'live') { renderPanel(); render(); if (teacher) { document.getElementById('controls').style.position = 'static'; teacherReplays(); } } else renderLibrary();
-const tick = () => { countNow(); if (VIEW === 'live' && !/^(search|select-one)$/.test(document.activeElement?.type)) render(); };
+const tick = () => { countNow(); if (VIEW === 'live' && !/^(search|select-one)$/.test(document.activeElement?.type)) render(); if (VIEW === 'map' && typeof mapRefresh === 'function') mapRefresh(); };
 checkLive().then(() => { if (LIVE) tick(); });
 setInterval(() => checkLive().then(tick), 60000);
 </script>
