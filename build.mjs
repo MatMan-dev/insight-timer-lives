@@ -3,6 +3,7 @@
 // Runs on GitHub Actions every 30 minutes. No dependencies (Node 20+).
 import { writeFileSync, mkdirSync, readFileSync, existsSync, rmSync, cpSync } from 'node:fs';
 import { teacherPlace } from './places.mjs';
+import { toAreas } from './areas.mjs';
 import { practices, inTheirWords } from './about.mjs';
 import { getReplays } from './replays.mjs';
 
@@ -204,7 +205,7 @@ writeFileSync(out('cal/ask-the-expert.ics'), calendar('Insight Timer: Ask the Ex
 for (const e of [...events, ...later]) writeFileSync(out(`e/${e.id}-${e.s}.ics`), calendar(e.ti, [e], true));
 
 const template = readFileSync(new URL('./template.html', import.meta.url), 'utf8');
-// Town data is only published while the page's "Teachers near you" or world map is switched on.
+// Town data is only published while the page's "Teachers near you" is switched on.
 const nearOn = /^const NEAR_ON = true;/m.test(template), mapOn = /^const MAP_ON = true;/m.test(template);
 const data = JSON.stringify({ updated: now, events, later, replays: Object.fromEntries([...events, ...later].filter(e => replayCount[e.u]).map(e => [e.u, replayCount[e.u]])), teachers: sortedTeachers, handles: sortedHandles, places: nearOn ? places : undefined, langs: langNames }).replace(/</g, '\\u003c');
 const library = JSON.stringify(JSON.parse(readFileSync(new URL('./library.json', import.meta.url), 'utf8'))).replace(/</g, '\\u003c');
@@ -220,12 +221,13 @@ for (const e of all) if (e.u && e.a) faces[e.u] = e.a;
 writeFileSync(out('faces.json'), JSON.stringify(Object.fromEntries(Object.keys(sortedTeachers).filter(u => faces[u]).map(u => [u, faces[u]]))));
 // Loaded by the page only when someone looks for teachers near a town.
 if (nearOn) writeFileSync(out('teacher-info.json'), JSON.stringify(Object.fromEntries(Object.entries(teacherInfo).filter(([, x]) => x.p).map(([u, { p, ...x }]) => [u, x]))));
-// The world map: loaded only by its own page, with the towns of just the teachers who have lives coming up.
+// The world map: loaded only by its own page, with only the country or US state of
+// teachers who have lives coming up. Their towns are never published.
 if (mapOn) {
-  writeFileSync(out('map-places.json'), JSON.stringify(Object.fromEntries([...new Set(events.map(e => e.u))].filter(u => places[u]).map(u => [u, places[u]]))));
+  writeFileSync(out('map-areas.json'), JSON.stringify(toAreas(Object.fromEntries([...new Set(events.map(e => e.u))].filter(u => places[u]).map(u => [u, places[u]])))));
   for (const f of ['map.js', 'world.json']) cpSync(new URL('./' + f, import.meta.url), out(f));
 }
-if (nearOn || mapOn) cpSync(new URL('./places/', import.meta.url), out('places/'), { recursive: true });
+if (nearOn) cpSync(new URL('./places/', import.meta.url), out('places/'), { recursive: true });
 writeFileSync(out('index.html'), template.replace('/*__DATA__*/null', () => data).replace('/*__LIBRARY__*/[]', () => library));
 // Changes once a day, so the daily commit keeps GitHub from pausing the schedule.
 writeFileSync(out('last-updated.txt'), today + '\n');

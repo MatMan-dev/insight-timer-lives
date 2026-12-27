@@ -140,42 +140,46 @@ input.big{display:block;width:100%;max-width:620px;margin:18px 0 0;padding:13px 
 .person .links a{color:var(--accent);font-weight:600;font-size:14px;min-height:40px;display:inline-flex;align-items:center;text-decoration:none}
 .person a:focus-visible{outline:3px solid #7fb3a2;outline-offset:1px}
 /* The world map page */
-.maptools{margin-top:18px;gap:10px 14px}
-.maptools .go{margin:0;border:0;font-family:inherit;cursor:pointer}
-.mapfind:not(:empty){margin-top:12px}
-.mapfind .go{margin:0;font-family:inherit;cursor:pointer}
-.mapfind .town{flex-basis:200px}
-.mapview{position:relative;height:clamp(230px,50vw,520px);margin-top:14px;border-radius:16px;overflow:hidden;background:#d5e4e3;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
-.mapview.zoomed{touch-action:none}
-.mapview:active{cursor:grabbing}
-.mapview canvas{position:absolute;inset:0;width:100%;height:100%}
-.dots{position:absolute;inset:0;pointer-events:none}
-.dot{position:absolute;left:-20px;top:-20px;width:40px;height:40px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer;pointer-events:auto;font:inherit}
-.dot i{display:grid;place-items:center;border-radius:50%;background:var(--accent);color:#fff;border:2px solid #fff;box-shadow:0 1px 5px rgba(29,27,25,.35);font-style:normal;font-size:13px;font-weight:700}
-.dot.on,.dot.some{z-index:1}
-.dot.on i{background:var(--live)}
-.dot.some i{position:relative}
-.dot.some i::after{content:'';position:absolute;top:-5px;right:-4px;width:12px;height:12px;border-radius:50%;background:var(--live);border:2px solid #fff}
-.dot:hover i,.dot.picked i{box-shadow:0 0 0 3px var(--ink)}
-.dot:focus-visible{outline:none}
-.dot:focus-visible i{box-shadow:0 0 0 4px #7fb3a2}
-.dot em{position:absolute;left:50%;transform:translateX(-50%);margin-top:20px;font-style:normal;font-size:12.5px;font-weight:600;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none}
-.you{position:absolute;left:-8px;top:-8px;width:16px;height:16px;border-radius:50%;background:#1d1b19;border:3px solid #fff;box-shadow:0 1px 6px rgba(29,27,25,.5);z-index:2}
-.you[hidden]{display:none}
-.you span{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:650}
 .mapbar{margin-top:14px}
 .mapbar:empty{display:none}
 .mapbar .chip{border-color:var(--accent);color:var(--accent);font-weight:600;padding:9px 16px}
-.zooms{position:absolute;left:10px;bottom:10px;z-index:3;display:grid;border-radius:12px;overflow:hidden;box-shadow:0 1px 6px rgba(29,27,25,.25)}
-.zooms button{width:44px;height:44px;border:0;background:#fff;color:var(--ink);font:inherit;font-size:22px;line-height:1;cursor:pointer}
-.zooms button+button{border-top:1px solid var(--line)}
-.zooms button:disabled{color:#b8b2aa;cursor:default}
-.zooms button:focus-visible{outline:3px solid #7fb3a2;outline-offset:-3px}
-.maphead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;margin-top:22px}
-.maphead h2{margin:0;font-size:19px}
-.maphead .more{font-size:14.5px;padding:8px 0}
-.town1 b{display:block;color:var(--ink);font-weight:650}
-.town1 a{display:block;color:var(--accent);font-weight:600;text-decoration:none;padding:3px 0}
+.mapon header{text-align:center;margin-top:12px}
+.mapon header h1{font-size:clamp(34px,6vw,58px);line-height:1.06;letter-spacing:-.03em;text-wrap:balance}
+.mapon #intro{font-size:clamp(17px,2vw,21px);line-height:1.4;text-wrap:balance}
+.mapview{position:relative;aspect-ratio:1/.56;margin-top:28px;border-radius:28px;overflow:hidden;background:#16332b;color:#fff;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
+.mapview.zoomed{touch-action:none}
+.mapview:active{cursor:grabbing}
+.mapview canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .6s}
+.mapview.ready canvas{opacity:1}
+.dots{position:absolute;inset:0;pointer-events:none}
+.dot{position:absolute;left:-22px;top:-22px;width:44px;height:44px;padding:0;border:0;background:none;color:#fff;display:grid;place-items:center;cursor:pointer;pointer-events:auto;font:inherit}
+.dot i{border-radius:50%;background:#f6eddd;box-shadow:0 0 0 5px rgba(246,237,221,.18)}
+.dot.on{z-index:1}
+.dot.on i{position:relative;background:#ff5a47;box-shadow:0 0 0 5px rgba(255,90,71,.28)}
+.dot.on i::after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid #ff5a47;animation:ring 2.4s ease-out infinite}
+@keyframes ring{to{transform:scale(2.6);opacity:0}}
+.dot:hover i,.dot.picked i,.dot:focus-visible i{box-shadow:0 0 0 3px #16332b,0 0 0 6px #fff}
+.dot:focus-visible{outline:none}
+.dot em{position:absolute;left:50%;transform:translateX(-50%);font-style:normal;font-size:13px;font-weight:600;line-height:18px;white-space:nowrap;text-shadow:0 0 4px #16332b,0 0 4px #16332b;pointer-events:none}
+.zooms{position:absolute;right:16px;top:16px;z-index:3;display:grid;border-radius:22px;overflow:hidden}
+.zooms button,.whole{min-width:44px;height:44px;border:0;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:21px;line-height:1;cursor:pointer;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.zooms button:hover,.whole:hover{background:rgba(255,255,255,.28)}
+.zooms button:disabled{color:rgba(255,255,255,.35);cursor:default}
+.zooms button:focus-visible,.whole:focus-visible{outline:3px solid #fff;outline-offset:-4px}
+.whole{position:absolute;left:16px;top:16px;z-index:3;border-radius:22px;padding:0 18px;font-size:15px;font-weight:600}
+.whole[hidden]{display:none}
+.mapkey{position:absolute;left:20px;bottom:16px;display:flex;gap:16px;font-size:13px;pointer-events:none}
+.mapkey[hidden]{display:none}
+.mapkey span::before{content:'';display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:#f6eddd}
+.mapkey .now::before{background:#ff5a47}
+.mapresults h2{margin:44px 0 0;font-size:clamp(26px,3.6vw,36px);line-height:1.1;letter-spacing:-.02em}
+.mapresults .sum{margin:6px 0 22px;color:var(--muted);font-size:17px}
+.mapend{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:32px}
+.mapend .go{margin:0;border:0;border-radius:999px;padding:8px 28px;font-family:inherit;cursor:pointer}
+.mapend a{color:var(--accent);font-weight:600;text-decoration:none;padding:8px}
+.mapend a:hover{text-decoration:underline}
+@media (max-width:640px){.mapview{margin:22px -18px 0;border-radius:0;aspect-ratio:1/.72}.mapresults h2{margin-top:30px}.zooms{right:12px;top:12px}.whole{left:12px;top:12px}.mapkey{left:16px;bottom:12px}}
+@media (prefers-reduced-motion:reduce){.dot.on i::after{animation:none}.mapview canvas{transition:none}}
 /* The whole-site menu: a column on wide screens, a panel that slides in from the side on smaller ones. */
 .side{display:none}
 .topbar{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin:0 0 18px}
@@ -246,7 +250,7 @@ footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid va
 <main class="lib" id="lib" hidden></main>
 <dialog class="menu" id="sidemenu" aria-labelledby="sideh"></dialog>
 <footer>
-  <span id="towncredit">Town positions from <a href="https://www.geonames.org">GeoNames</a> (CC BY 4.0), map from <a href="https://www.naturalearthdata.com">Natural Earth</a>.</span> Updated about every 30 minutes, last <span id="upd"></span>.
+  <span id="towncredit">Place positions from <a href="https://www.geonames.org">GeoNames</a> (CC BY 4.0), map from <a href="https://www.naturalearthdata.com">Natural Earth</a>.</span> Updated about every 30 minutes, last <span id="upd"></span>.
 </footer>
 </div>
 <script>
@@ -299,7 +303,7 @@ const P = new URLSearchParams(location.search);
 const IT = 'https://insighttimer.com/';
 // The menu holds only live sessions, their replays and teachers. Set this to false to bring back the topics, courses, groups and the rest.
 const LIVES_ONLY = true;
-// The world map of live sessions (map.js). Set this to false to take it, and the town data it needs, off the site.
+// The world map of live sessions (map.js). Set this to false to take it, and the areas it needs, off the site.
 const MAP_ON = true;
 const VIEW = P.get('teacher') ? 'live' : !P.has('need') && [...(LIVES_ONLY ? [] : ['library']), 'teachers', 'replays', 'expert', ...(MAP_ON ? ['map'] : [])].includes(P.get('view')) ? P.get('view') : 'live';
 const HANDLES = DATA.handles || {};   // teachers' exact page names; Insight Timer's addresses are case-sensitive
@@ -937,7 +941,7 @@ const HELPDESK = 'https://help.insighttimer.com/support/solutions/';
 const TOPIC = IT + 'meditation-topics/', TECH = IT + 'techniques/', GROUP = IT + 'meditation-groups/';
 // One-tap shortcuts near the top of the menu: features first, then topics.
 // A row must open exactly what it names. Settings, Health stats and account pages have no address that does, so they have no row.
-const FEATURES = [...(LIVES_ONLY ? [['Ask the Expert', '?view=expert', 'Live talks that take your questions', 'experts replays']] : []), ['Find a teacher', '?view=teachers', 'See when they’re next live', 'teachers'], ['Replays', '?view=replays', LIVES_ONLY ? 'Past lives from every teacher' : 'From every teacher', 'missed watch again past recordings'], ...(MAP_ON ? [['World map', '?view=map', 'See the lives nearest to you', 'near me nearest local location town city country']] : []), ...(LIVES_ONLY ? [] : [['Timer', IT + 'meditation-timer', '', 'bells countdown']])];
+const FEATURES = [...(LIVES_ONLY ? [['Ask the Expert', '?view=expert', 'Live talks that take your questions', 'experts replays']] : []), ['Find a teacher', '?view=teachers', 'See when they’re next live', 'teachers'], ['Replays', '?view=replays', LIVES_ONLY ? 'Past lives from every teacher' : 'From every teacher', 'missed watch again past recordings'], ...(MAP_ON ? [['World map', '?view=map', 'See where lives come from', 'globe country']] : []), ...(LIVES_ONLY ? [] : [['Timer', IT + 'meditation-timer', '', 'bells countdown']])];
 // The topics Insight Timer's own app lists as most popular.
 const POPULAR = [['Sleep', 'sleep'], ['Anxiety', 'anxiety'], ['Stress', 'stress'], ['Mornings', 'morning'], ['Breathwork', 'breathwork'], ['Yoga nidra', 'yoga-nidra'], ['Grief', 'grief'], ['ADHD', 'adhd']];
 // Two alphabetical lists: things to do, then what they help with. Keep new entries in order.
@@ -1161,8 +1165,9 @@ function renderLibrary(){
     (x ? expertPage : replaysPage)();
   } else if (VIEW === 'map') {
     document.title = 'World map of live sessions – unofficial Insight Timer guide';
-    document.getElementById('h1').textContent = 'World map of live sessions';
-    document.getElementById('intro').textContent = 'Each dot is a teacher’s home town. Tap one to see their lives; red means live now. They’re all online, so you can join from anywhere.';
+    document.getElementById('h1').textContent = 'Live, around the world.';
+    document.body.classList.add('mapon');
+    document.getElementById('intro').textContent = 'Tap a dot to see who’s on. Join from anywhere.';
     const s = $('script'); s.src = 'map.js?' + DATA.updated; s.onload = () => mapPage();
     s.onerror = () => libPage.append($('p', 'empty', 'The map didn’t load. Check your connection and try again.'));
     document.body.append(s);
@@ -1178,7 +1183,7 @@ if (Date.now() - DATA.updated > 3 * 36e5) {
   document.getElementById('stale').append(st);
 }
 buildSide();
-if (MAP_ON && VIEW === 'live' && !teacher) document.getElementById('mapbar').append(link('chip', '?view=map&near', 'Lives nearest to me'), link('chip', '?view=map', 'World map'));
+if (MAP_ON && VIEW === 'live' && !teacher) document.getElementById('mapbar').append(link('chip', '?view=map', 'World map'));
 if (VIEW === 'live') { renderPanel(); render(); if (teacher) { document.getElementById('controls').style.position = 'static'; teacherReplays(); } } else renderLibrary();
 const tick = () => { countNow(); if (VIEW === 'live' && !/^(search|select-one)$/.test(document.activeElement?.type)) render(); if (VIEW === 'map' && typeof mapRefresh === 'function') mapRefresh(); };
 checkLive().then(() => { if (LIVE) tick(); });

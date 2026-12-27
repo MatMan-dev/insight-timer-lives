@@ -8,6 +8,6 @@ Ask the Expert has its own page, and each teacher's page lists their replays. Th
 
 "Teachers near you" is switched off for now (`NEAR_ON` in `template.html`). It uses the town on each teacher's Insight Timer profile, which arrives with the sessions, and looks up visitors' towns in `places/` ([GeoNames](https://www.geonames.org), CC BY 4.0; remade with `scripts/make-places.mjs`). A visitor's town stays in their browser.
 
-The world map (`?view=map`, `MAP_ON` in `template.html`) is in `map.js`, which only loads on that page. It shows lives by the teacher's town and the ones nearest the visitor, with no outside map service: the outline in `world.json` is from [Natural Earth](https://www.naturalearthdata.com) (public domain), remade with `scripts/make-world.mjs`. Town data is published only while the map or "Teachers near you" is on.
+The world map (`?view=map`, `MAP_ON` in `template.html`) is in `map.js`, which only loads on that page. It shows lives by the teacher's country, or US state (`areas.mjs`), and never their town, with no outside map service: the outline in `world.json` is from [Natural Earth](https://www.naturalearthdata.com) (public domain), remade with `scripts/make-world.mjs`. Town data is published only while "Teachers near you" is on.
 
 Not affiliated with or endorsed by Insight Timer.
