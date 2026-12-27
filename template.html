@@ -882,7 +882,7 @@ const HELPDESK = 'https://help.insighttimer.com/support/solutions/';
 const TOPIC = IT + 'meditation-topics/', TECH = IT + 'techniques/', GROUP = IT + 'meditation-groups/';
 // One-tap shortcuts near the top of the menu: features first, then topics.
 // A row must open exactly what it names. Settings, Health stats and account pages have no address that does, so they have no row.
-const FEATURES = [['Replays', '?view=replays', LIVES_ONLY ? 'Past lives from every teacher' : 'From every teacher', 'missed watch again past recordings'], ...(LIVES_ONLY ? [] : [['Timer', IT + 'meditation-timer', '', 'bells countdown']])];
+const FEATURES = [...(LIVES_ONLY ? [['Ask the Expert', '?view=expert', 'Live talks that take your questions', 'experts replays']] : []), ['Replays', '?view=replays', LIVES_ONLY ? 'Past lives from every teacher' : 'From every teacher', 'missed watch again past recordings'], ...(LIVES_ONLY ? [] : [['Timer', IT + 'meditation-timer', '', 'bells countdown']])];
 // The topics Insight Timer's own app lists as most popular.
 const POPULAR = [['Sleep', 'sleep'], ['Anxiety', 'anxiety'], ['Stress', 'stress'], ['Mornings', 'morning'], ['Breathwork', 'breathwork'], ['Yoga nidra', 'yoga-nidra'], ['Grief', 'grief'], ['ADHD', 'adhd']];
 // Two alphabetical lists: things to do, then what they help with. Keep new entries in order.
@@ -970,7 +970,7 @@ const NAV = [
   {name: 'Help & about', items: [['Help centre', 'https://help.insighttimer.com'], ['Crisis help, by country', IT + 'help-now'], ['The science', IT + 'science'], ['News', IT + 'news'], ['About Insight Timer', IT + 'about']]},
   {name: 'All topics', to: IT + 'meditation-topics'},
 ];
-if (LIVES_ONLY) NAV.splice(NAV.findIndex(s => s.name === 'Groups'));
+if (LIVES_ONLY) NAV.splice(1);   // Ask the Expert is a one-tap row in FEATURES instead
 // The site is one layer: only live sessions stay here. A topic ('sleep', 'sleep/insomnia') opens its Insight Timer page.
 const goesOut = to => to !== '' && !to.startsWith('?');
 const placeUrl = to => !to ? location.pathname : to.startsWith('?') || to.startsWith('https:') ? to : IT + 'search/' + to.slice(to.indexOf('/') + 1);
