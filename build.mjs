@@ -148,35 +148,27 @@ const allHandles = { ...(existsSync(handlesFile) ? JSON.parse(readFileSync(handl
 const sortedHandles = Object.fromEntries(Object.entries(allHandles).sort(([a], [b]) => a.localeCompare(b)));
 writeFileSync(handlesFile, JSON.stringify(sortedHandles, null, 1) + '\n');
 
-// Each teacher's town, and the names of sessions they've run lately, so a topic can show the nearest
-// people who teach it even when they have nothing on this week.
-const placesFile = new URL('./teacher-places.json', import.meta.url);
-const teacherInfo = existsSync(placesFile) ? JSON.parse(readFileSync(placesFile, 'utf8')) : {};
-let newTeacher = false;
+// Teachers' photo ids, kept so the ones with nothing coming up still have a picture.
+const facesFile = new URL('./teacher-faces.json', import.meta.url);
+const savedFaces = existsSync(facesFile) ? JSON.parse(readFileSync(facesFile, 'utf8')) : {};
+for (const e of all) if (e.u && e.a) savedFaces[e.u] = e.a;
+writeFileSync(facesFile, JSON.stringify(Object.fromEntries(Object.entries(savedFaces).sort(([a], [b]) => a.localeCompare(b))), null, 1) + '\n');
+
+// Where this run's teachers are, and what they do. Only used while building: this repository is public,
+// so nothing here saves a teacher's town.
+const teacherInfo = {};
 for (const [u, place] of Object.entries(placeOf)) {
   if (!teachers[u]) continue;
-  if (!teacherInfo[u]) newTeacher = true;
-  const titles = new Map((teacherInfo[u]?.t || []).map(([k, ti]) => [ti, k]));
-  for (const e of all) if (e.u === u) { titles.delete(e.ti); titles.set(e.ti, e.k); }
-  const mine = all.filter(e => e.u === u), t = [...titles].slice(-12).map(([ti, k]) => [k, ti]);
-  const about = practices(teachers[u], t.map(([, ti]) => ({ ti, d: mine.find(e => e.ti === ti)?.d })));
+  const mine = all.filter(e => e.u === u), t = [...new Map(mine.map(e => [e.ti, e.k]))].slice(-12).map(([ti, k]) => [k, ti]);
   teacherInfo[u] = {
     p: place, t,
-    w: [...new Set([...about, ...(teacherInfo[u]?.w || [])])].slice(0, 5),   // what they do
-    q: inTheirWords(teachers[u], mine.map(e => fullDesc[e.id] || '')) || teacherInfo[u]?.q || '',   // who they say they are
-    a: mine.find(e => e.a)?.a || teacherInfo[u]?.a || '',   // their picture
+    w: practices(teachers[u], t.map(([, ti]) => ({ ti, d: mine.find(e => e.ti === ti)?.d }))).slice(0, 5),   // what they do
+    q: inTheirWords(teachers[u], mine.map(e => fullDesc[e.id] || '')) || '',   // who they say they are
+    a: mine.find(e => e.a)?.a || '',   // their picture
   };
 }
-const today = new Date(now).toISOString().slice(0, 10);
-const lastFile = out('last-updated.txt');
-// Saved once a day or when someone new appears, not on every run, to keep the commits few.
-if (newTeacher || !existsSync(lastFile) || readFileSync(lastFile, 'utf8').trim() !== today) {
-  writeFileSync(placesFile, '{\n' + Object.keys(teacherInfo).sort().map(u => JSON.stringify(u) + ':' + JSON.stringify(teacherInfo[u])).join(',\n') + '\n}\n');
-}
-for (const [u, x] of Object.entries(teacherInfo)) x.w ||= practices(teachers[u] || '', x.t.map(([, ti]) => ({ ti })));   // saved before there was an about.mjs
-// Drop places saved before the rules in places.mjs knew they were only a country.
-for (const x of Object.values(teacherInfo)) if (x.p && !x.p[0].includes(',') && !teacherPlace({ name: x.p[0] })) x.p = null;
 const places = Object.fromEntries(Object.entries(teacherInfo).filter(([, x]) => x.p).map(([u, x]) => [u, x.p]));
+const today = new Date(now).toISOString().slice(0, 10);
 
 // ---- iCalendar helpers ----
 const esc = s => String(s || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
@@ -216,8 +208,7 @@ writeFileSync(out('replays.json'), JSON.stringify(replays));
 // Teachers' photo ids, newest source last. Loaded by the page only when someone looks for a teacher.
 const faces = {};
 for (const r of [...replays.list].reverse()) if (r.u && r.a) faces[r.u.toLowerCase()] = r.a;
-for (const [u, x] of Object.entries(teacherInfo)) if (x.a) faces[u] = x.a;
-for (const e of all) if (e.u && e.a) faces[e.u] = e.a;
+Object.assign(faces, savedFaces);
 writeFileSync(out('faces.json'), JSON.stringify(Object.fromEntries(Object.keys(sortedTeachers).filter(u => faces[u]).map(u => [u, faces[u]]))));
 // Loaded by the page only when someone looks for teachers near a town.
 if (nearOn) writeFileSync(out('teacher-info.json'), JSON.stringify(Object.fromEntries(Object.entries(teacherInfo).filter(([, x]) => x.p).map(([u, { p, ...x }]) => [u, x]))));
