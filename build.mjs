@@ -1,5 +1,5 @@
 // Builds docs/: an unofficial page listing every upcoming Insight Timer live session,
-// plus calendar feeds (per teacher, per type) for people who subscribed while the page offered them.
+// plus calendar feeds (per teacher, per type) and a one-off .ics file per session.
 // Runs on GitHub Actions every 30 minutes. No dependencies (Node 20+).
 import { writeFileSync, mkdirSync, readFileSync, existsSync, rmSync, cpSync } from 'node:fs';
 import { teacherPlace } from './places.mjs';
@@ -177,30 +177,31 @@ for (const [u, x] of Object.entries(teacherInfo)) x.w ||= practices(teachers[u] 
 for (const x of Object.values(teacherInfo)) if (x.p && !x.p[0].includes(',') && !teacherPlace({ name: x.p[0] })) x.p = null;
 const places = Object.fromEntries(Object.entries(teacherInfo).filter(([, x]) => x.p).map(([u, x]) => [u, x.p]));
 
-// ---- Calendar feeds ----
-// The page no longer offers these: reminders and calendars are Insight Timer's own now. They are still
-// built so that calendars people already subscribed to keep updating.
+// ---- iCalendar helpers ----
 const esc = s => String(s || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
 const fold = line => { const c = Array.from(line); const parts = []; for (let i = 0; i < c.length; i += 70) parts.push((i ? ' ' : '') + c.slice(i, i + 70).join('')); return parts.join('\r\n'); };
 const dt = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-const vevent = e => [
+const vevent = (e, alarm) => [
   'BEGIN:VEVENT', `UID:${e.id}-${e.s}@insight-timer-lives`, `DTSTAMP:${dt(now)}`, `DTSTART:${dt(e.s)}`, `DTEND:${dt(e.e)}`,
   `SUMMARY:${esc(e.ti + (e.w ? ' – ' + e.w : ''))}`, `URL:https://insighttimer.com/events/${e.id}`, `LOCATION:${esc('https://insighttimer.com/events/' + e.id)}`,
   `DESCRIPTION:${esc('Join live (free): https://insighttimer.com/events/' + e.id + '\n\n' + e.d + '\n\nFrom ' + SITE)}`,
+  ...(alarm ? ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Live session starting soon', 'TRIGGER:-PT10M', 'END:VALARM'] : []),
   'END:VEVENT'].map(fold).join('\r\n');
-const calendar = (name, evs) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//insight-timer-lives//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
-  fold(`X-WR-CALNAME:${esc(name)}`), 'X-PUBLISHED-TTL:PT1H', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', ...evs.map(vevent), 'END:VCALENDAR'].join('\r\n') + '\r\n';
+const calendar = (name, evs, alarm) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//insight-timer-lives//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+  fold(`X-WR-CALNAME:${esc(name)}`), 'X-PUBLISHED-TTL:PT1H', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', ...evs.map(e => vevent(e, alarm)), 'END:VCALENDAR'].join('\r\n') + '\r\n';
 
 rmSync(out('cal/'), { recursive: true, force: true });
 rmSync(out('e/'), { recursive: true, force: true });
 mkdirSync(out('cal/'), { recursive: true });
+mkdirSync(out('e/'), { recursive: true });
 for (const [u, name] of Object.entries(teachers)) {
-  writeFileSync(out(`cal/${u}.ics`), calendar(`${name} – Insight Timer lives`, all.filter(e => e.u === u)));
+  writeFileSync(out(`cal/${u}.ics`), calendar(`${name} – Insight Timer lives`, all.filter(e => e.u === u), false));
 }
 for (const [k, f] of Object.entries(TYPE_FILES)) {
-  writeFileSync(out(`cal/${f}.ics`), calendar(`Insight Timer live ${TYPE_NAMES[f]}`, all.filter(e => e.k === k)));
+  writeFileSync(out(`cal/${f}.ics`), calendar(`Insight Timer live ${TYPE_NAMES[f]}`, all.filter(e => e.k === k), false));
 }
-writeFileSync(out('cal/ask-the-expert.ics'), calendar('Insight Timer: Ask the Expert', all.filter(e => e.x)));
+writeFileSync(out('cal/ask-the-expert.ics'), calendar('Insight Timer: Ask the Expert', all.filter(e => e.x), false));
+for (const e of [...events, ...later]) writeFileSync(out(`e/${e.id}-${e.s}.ics`), calendar(e.ti, [e], true));
 
 const template = readFileSync(new URL('./template.html', import.meta.url), 'utf8');
 // Town data is only published while the page's "Teachers near you" is switched on.
@@ -211,6 +212,12 @@ const pageIds = new Set([...events, ...later].map(e => e.id));
 writeFileSync(out('desc.json'), JSON.stringify(Object.fromEntries(Object.entries(fullDesc).filter(([id, d]) => d && pageIds.has(id)))));
 // Loaded by the page only on the Replays, Ask the Expert and teacher pages.
 writeFileSync(out('replays.json'), JSON.stringify(replays));
+// Teachers' photo ids, newest source last. Loaded by the page only when someone looks for a teacher.
+const faces = {};
+for (const r of [...replays.list].reverse()) if (r.u && r.a) faces[r.u.toLowerCase()] = r.a;
+for (const [u, x] of Object.entries(teacherInfo)) if (x.a) faces[u] = x.a;
+for (const e of all) if (e.u && e.a) faces[e.u] = e.a;
+writeFileSync(out('faces.json'), JSON.stringify(Object.fromEntries(Object.keys(sortedTeachers).filter(u => faces[u]).map(u => [u, faces[u]]))));
 // Loaded by the page only when someone looks for teachers near a town.
 if (nearOn) writeFileSync(out('teacher-info.json'), JSON.stringify(Object.fromEntries(Object.entries(teacherInfo).filter(([, x]) => x.p).map(([u, { p, ...x }]) => [u, x]))));
 if (nearOn) cpSync(new URL('./places/', import.meta.url), out('places/'), { recursive: true });
