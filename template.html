@@ -144,13 +144,18 @@ input.big{display:block;width:100%;max-width:620px;margin:18px 0 0;padding:13px 
 .person a:focus-visible{outline:3px solid #7fb3a2;outline-offset:1px}
 /* The whole-site menu: a column on wide screens, a panel that slides in from the side on smaller ones. */
 .side{display:none}
-.topbar{display:flex;align-items:center;gap:12px;margin:0 0 18px}
+.topbar{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin:0 0 18px}
 .sidebtn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:8px 20px;border:0;border-radius:999px;background:var(--accent);color:#fff;font:inherit;font-size:16px;font-weight:650;cursor:pointer}
 .sidebtn.float{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:20;box-shadow:0 4px 18px rgba(0,0,0,.3)}
 .sidehead{display:flex;align-items:center;justify-content:space-between;padding:14px 8px 4px 18px}
 .sidehead h2{margin:0;font-size:18px}
 .sidefind{display:block;width:calc(100% - 28px)!important;min-width:0!important;margin:8px 14px 10px!important;min-height:44px;font-size:16px!important}
 .onnow{display:flex;align-items:center;gap:10px;min-height:48px;margin:0 14px 6px;padding:8px 14px;border-radius:12px;background:#fdeeea;color:#a92517;font-weight:650;text-decoration:none}
+.seekbtn{display:inline-grid;place-items:center;flex:none;width:46px;height:46px;padding:0;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--accent);cursor:pointer}
+.seekbtn:focus-visible{outline:3px solid #7fb3a2;outline-offset:1px}
+.mug{position:relative;flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#dfe8e3,#efe6da);color:var(--accent);font-size:14px;font-weight:650}
+.mug img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tname .nm{flex:1;min-width:0}
 .homelink{display:inline-flex;align-items:center;min-height:44px}
 .onnow i{width:10px;height:10px;border-radius:50%;background:var(--live);flex:none}
 .sidecap{margin:16px 18px 4px;color:var(--muted);font-size:13px;font-weight:600}
@@ -168,6 +173,8 @@ a.sec[aria-current]{background:#e4eeea;color:var(--accent)}
 .sub a small{flex-basis:100%;color:var(--muted);font-size:13px}
 .sub a[aria-current]{background:#e4eeea;color:var(--accent);font-weight:650}
 .found{margin-left:0;border:0}
+.sub a.withmug{display:grid;grid-template-columns:34px 1fr;gap:0 11px}
+.withmug .mug{grid-row:1/3}
 .quick{margin:0;border:0}
 .quick a{min-height:44px;padding:8px 18px;font-size:16px;font-weight:600}
 .quick.popular{margin:8px 0;padding:8px 0;border:solid var(--line);border-width:1px 0}
@@ -463,6 +470,7 @@ function setUrl(){
   if (teacher) return;
   const u = [];
   if (topic) u.push('topic=' + topic.slug);
+  if (q.trim()) u.push('q=' + encodeURIComponent(q.trim()));
   if (filter !== 'ALL') u.push('type=' + filter.toLowerCase().replace(/ /g, ''));
   if (sub !== 'all' && SUBS[filter]) u.push('sub=' + sub);
   if (when !== 'any') u.push('when=' + when);
@@ -471,7 +479,7 @@ function setUrl(){
 }
 function render(){
   const now = Date.now();
-  const all = current(now), evs = topic ? all.filter(topic.test) : all;
+  const all = current(now), found = e => !q.trim() || matches(q, e.ti + ' ' + (e.w || '')), evs = all.filter(e => (!topic || topic.test(e)) && found(e));
   const ctr = document.getElementById('controls'), slid = ctr.querySelector('.types')?.scrollLeft || 0; ctr.textContent = '';
   const r1 = $('div', 'row types'), r2 = $('div', 'row');
   const counts = {}; evs.forEach(e => { const l = label(e.k); counts[l] = (counts[l] || 0) + 1; for (const t in TAGS) if (hasTag(e, t)) counts[t] = (counts[t] || 0) + 1; });
@@ -487,10 +495,13 @@ function render(){
     b.onclick = () => { topic = null; setUrl(); render(); };
     r0.append(b);
   }
+  if (q.trim()) {   // from "See all" in the menu's search
+    const b = $('button', 'chip picked', '“' + q.trim() + '” ✕'); b.setAttribute('aria-label', 'Showing sessions that match ' + q.trim() + '. Show all sessions');
+    b.onclick = () => { q = ''; setUrl(); render(); };
+    r0.append(b);
+  }
   const lt = topic ? LIBRARY.find(t => t.l === topic.slug) : filter !== 'ALL' && LIBRARY.find(t => t.l === 'type:' + filter);
   if (lt && !teacher && !LIVES_ONLY) r0.append(link('chip', IT + 'search/' + lt.s, 'Recordings: ' + lt.n + ' ↗', true));
-  const s = $('input'); s.type = 'search'; s.placeholder = 'Search title or teacher…'; s.value = q;
-  s.oninput = () => { q = s.value; draw(); };
   // A short list to pick from. Leaving it after a choice lets the every-minute refresh carry on.
   const choose = (label, value, options, pick) => {
     const l = $('select', 'chip pick' + (value === options[0][0] ? '' : ' on')); l.setAttribute('aria-label', label);
@@ -499,11 +510,10 @@ function render(){
     return l;
   };
   r2.append(choose('When', when, [['any', 'Any time'], ['hour', 'Next hour'], ['evening', 'This evening'], ['morning', 'Tomorrow morning']], k => { when = k; setUrl(); render(); }));
-  const lc = {}; all.forEach(e => { const l = langOf(e); lc[l] = (lc[l] || 0) + (!topic || topic.test(e) ? 1 : 0); });
+  const lc = {}; all.forEach(e => { const l = langOf(e); lc[l] = (lc[l] || 0) + ((!topic || topic.test(e)) && found(e) ? 1 : 0); });
   const others = Object.keys(lc).filter(l => l !== 'en');
   if (others.length || lang !== 'all') r2.append(choose('Language', lang, [['all', 'All languages'],
     ...[...new Set(['en', ...others, ...(lang === 'all' ? [] : [lang])])].map(l => [l, (l === 'en' ? 'English' : LANGS[l] || l) + ' (' + (lc[l] || 0) + ')'])], k => { lang = k; render(); }));
-  r2.append(s);
   if (r0.children.length) ctr.append(r0);
   ctr.append(r1); r1.scrollLeft = slid;   // on phones the row slides sideways: keep its place
   if (SUBS[filter]) {
@@ -524,8 +534,7 @@ function render(){
   draw();
   function draw(){
     const out = document.getElementById('out'); out.textContent = '';
-    const ql = q.trim().toLowerCase();
-    const list = evs.filter(e => inFilter(e) && (lang === 'all' || langOf(e) === lang) && inWhen(e, now) && (!ql || (e.ti + ' ' + e.w).toLowerCase().includes(ql)));
+    const list = evs.filter(e => inFilter(e) && (lang === 'all' || langOf(e) === lang) && inWhen(e, now));
     const isNow = e => e.s <= now || status(e, now) === 'live';
     const order = {live: 0, '': 0, soon: 1, ended: 2};
     const liveNow = list.filter(isNow).sort((a, b) => order[status(a, now)] - order[status(b, now)]), later = list.filter(e => !isNow(e));
@@ -597,8 +606,23 @@ function topicTile(t, via){
   else if (t.k) a.append($('span', '', t.k.slice(0, 4).map(k => k[0]).join(', ') + (t.k.length > 4 ? ' and more' : '')));
   return a;
 }
+// A teacher's round photo, or their first letter when they have none. Teachers with a session coming up already
+// have theirs in the page's data; the rest are in faces.json, fetched the first time someone looks for a teacher.
+let FACES = null;
+const faceOf = u => FACES?.[u] || (FACES ||= Object.fromEntries([...DATA.events, ...LATER].filter(e => e.a).map(e => [e.u, e.a])))[u];
+const loadFaces = () => getJson('faces.json').then(j => { faceOf(''); Object.assign(FACES, {...j, ...FACES}); document.querySelectorAll('.mug[data-u]').forEach(fillFace); }).catch(() => {});
+function fillFace(m){
+  const id = faceOf(m.dataset.u); if (!id) return;
+  delete m.dataset.u;
+  const i = new Image(); i.alt = ''; i.loading = 'lazy'; i.src = 'https://users.insighttimer.com/' + id + '/pictures/square_medium.jpeg';
+  i.addEventListener('error', () => i.remove()); m.append(i);
+}
+function mug(u, name){
+  const m = $('span', 'mug', (name.match(/[\p{L}\p{N}]/u) || [''])[0].toUpperCase()); m.setAttribute('aria-hidden', 'true');
+  m.dataset.u = u; fillFace(m); return m;
+}
 function teacherRow(u, name){
-  const a = link('tname', '?teacher=' + encodeURIComponent(u)); a.append($('span', '', name));
+  const a = link('tname', '?teacher=' + encodeURIComponent(u)); a.append(mug(u, name), $('span', 'nm', name));
   const e = nextLive(u);
   if (e) a.append($('span', 'c', e.s <= Date.now() ? 'On now' : 'Live ' + dayShort(e.s) + fmtTime(e.s)));
   return a;
@@ -772,6 +796,7 @@ const TEACHERS = Object.entries(DATA.teachers || {}).map(([u, name]) => ({u, nam
   .sort((a, b) => words(a.name).join(' ').localeCompare(words(b.name).join(' ')));
 function findPage(){
   const forTeachers = VIEW === 'teachers';
+  loadFaces();
   const s = $('input', 'big'); s.type = 'search'; s.value = q;
   s.placeholder = forTeachers ? 'Type a teacher’s name' : 'Try sleep, grief or a teacher’s name';
   s.setAttribute('aria-label', s.placeholder);
@@ -1025,6 +1050,7 @@ function buildSide(){
     if (s.name === 'Groups') nav.append(quick(' popular', POPULAR, 'Popular topics'));
   });
   const crisis = link('crisis', IT + 'help-now', 'In crisis? Find someone to talk to now ↗', true);
+  find.onfocus = loadFaces;
   find.oninput = () => {
     const t = find.value.trim(), on = words(t).length > 0; nav.hidden = on; res.hidden = !on; res.textContent = '';
     if (!on) return;
@@ -1036,11 +1062,15 @@ function buildSide(){
       people = TEACHERS.filter(p => matches(t, p.name)).sort((a, b) => whole(b) - whole(a)), sessions = current(Date.now()).filter(e => matches(t, e.ti + ' ' + (e.w || ''))), when = e => e.s <= Date.now() ? 'On now' : dayShort(e.s) + fmtTime(e.s);
     const menu = () => group(people.length || sessions.length ? 'Topics and pages' : '', hits.slice(0, 25).map(f => sideLink(f.i, f.where)));
     const teachers = () => group('Teachers', [
-      ...people.slice(0, 8).map(p => { const e = nextLive(p.u); return sideLink([p.name, '?teacher=' + encodeURIComponent(p.u)], e ? (e.s <= Date.now() ? '' : 'Next live ') + when(e) : 'Teacher'); }),
+      ...people.slice(0, 8).map(p => {
+        const e = nextLive(p.u), li = sideLink([p.name, '?teacher=' + encodeURIComponent(p.u)], e ? (e.s <= Date.now() ? '' : 'Next live ') + when(e) : 'Teacher'), a = li.firstChild;
+        a.classList.add('withmug'); a.prepend(mug(p.u, p.name)); return li;
+      }),
       ...(people.length > 8 ? [sideLink(['See all ' + people.length + ' teachers', '?view=teachers&q=' + encodeURIComponent(t)])] : [])]);
     // A few matching teachers go on top, so a name is never buried; a long list of them waits below the menu's own entries.
     if (people.length <= 3) { teachers(); menu(); } else { menu(); teachers(); }
-    group('Live sessions', sessions.slice(0, 5).map(e => sideLink([e.ti, IT + 'events/' + e.id], when(e) + (e.w ? ' · ' + e.w : ''))));
+    group('Live sessions', [...sessions.slice(0, 5).map(e => sideLink([e.ti, IT + 'events/' + e.id], when(e) + (e.w ? ' · ' + e.w : ''))),
+      ...(sessions.length > 5 && !teacher ? [sideLink(['See all ' + sessions.length + ' live sessions', '?q=' + encodeURIComponent(t)])] : [])]);
     const p = $('p', 'sidenote'); p.style.marginBottom = '12px';
     if (hits.length || people.length || sessions.length) { if (!LIVES_ONLY) p.append(link('', '?view=library&q=' + encodeURIComponent(t), 'See “' + t + '” on a full page')); }
     else if (!CRISIS.test(t)) p.append(document.createTextNode('Nothing found for “' + t + '”. Try fewer letters. Teachers show here once they’ve scheduled a live session; for anyone else, '), link('', IT + 'meditation-teachers', 'look on Insight Timer ↗', true));
@@ -1054,7 +1084,10 @@ function buildSide(){
   const place = () => { if (wide.matches) { if (sideMenu.open) sideMenu.close(); document.getElementById('side').append(side); } else sideMenu.append(side); x.hidden = wide.matches; };
   place(); wide.addEventListener('change', place);
   const opener = cls => { const b = $('button', 'sidebtn' + cls, '☰ Menu'); b.type = 'button'; b.setAttribute('aria-haspopup', 'dialog'); b.onclick = () => { markSide(here1); sideMenu.showModal(); }; return b; };
-  const bar = document.getElementById('topbar'), fl = opener(' float'); bar.append(opener('')); if (teacher || VIEW !== 'live') bar.append(link('homelink', location.pathname, '← All live sessions'));
+  const seek = $('button', 'seekbtn'); seek.type = 'button'; seek.setAttribute('aria-label', 'Search lives and teachers'); seek.setAttribute('aria-haspopup', 'dialog');
+  seek.innerHTML = '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>';
+  seek.onclick = () => { markSide(here1); sideMenu.showModal(); find.focus(); };
+  const bar = document.getElementById('topbar'), fl = opener(' float'); bar.append(opener(''), seek); if (teacher || VIEW !== 'live') bar.append(link('homelink', location.pathname, '← All live sessions'));
   else bar.append(link('homelink', '?view=expert', 'Ask the Expert'), link('homelink', '?view=replays', 'Replays')); fl.hidden = true; document.body.append(fl);
   fl.style.display = 'none';
   new IntersectionObserver(([e]) => { fl.style.display = e.isIntersecting || wide.matches ? 'none' : ''; fl.hidden = e.isIntersecting; }).observe(bar);
