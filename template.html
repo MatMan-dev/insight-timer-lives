@@ -75,13 +75,9 @@ h2 .dot{width:9px;height:9px;border-radius:50%;background:var(--live);animation:
 .who:hover span{text-decoration:underline}
 .who img{width:24px;height:24px;border-radius:50%;object-fit:cover;background:var(--line)}
 .meta{color:var(--muted);font-size:12.5px}
-.remind{font-size:12.5px;color:var(--accent)}
-.remind summary{display:inline-block;padding:4px 0;font-weight:600;cursor:pointer;list-style:none}
-.remind summary::-webkit-details-marker{display:none}
-.remind summary::after{content:' ▾'}
-.remind[open] summary::after{content:' ▴'}
-.remind summary:focus-visible{outline:3px solid #7fb3a2;outline-offset:1px}
-.ways a{display:block;padding:6px 0;color:var(--accent)}
+.remind{align-self:flex-start;padding:4px 0;font-size:12.5px;font-weight:600;color:var(--accent);text-decoration:none}
+.remind:hover{text-decoration:underline}
+.remind:focus-visible{outline:3px solid #7fb3a2;outline-offset:1px}
 .xp{position:absolute;left:10px;bottom:10px;background:rgba(255,255,255,.95);color:var(--accent);border-radius:8px;padding:3px 8px;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
 .tlinks{display:flex;flex-wrap:wrap;gap:0 14px;font-size:12.5px}
 .tlinks a{padding:4px 0;color:var(--accent);font-weight:600;text-decoration:none}
@@ -215,7 +211,6 @@ const DATA = /*__DATA__*/null;
 // a other words people might type, h show crisis help, t offer all-night recordings.
 const LIBRARY = /*__LIBRARY__*/[];
 const TYPES = {YOGA:'Yoga',GUIDED:'Meditation',MUSIC:'Music',TALK:'Talk'};
-const TYPE_FILE = {Yoga:'yoga',Meditation:'meditation',Music:'music',Talk:'talk'};
 const label = k => TYPES[k] || 'Other';
 // Already running over at the last update (live, past its scheduled end). The list only updates
 // every hour or two, so trust that for 30 minutes after the update, and never past 2 hours over.
@@ -325,14 +320,10 @@ const LANGS = DATA.langs || {};
 const langOf = e => e.lg || 'en';
 const teacher = (P.get('teacher') || '').toLowerCase();
 const teacherName = teacher && DATA.teachers ? DATA.teachers[teacher] : '';
-const BASE = location.origin + location.pathname.replace(/[^/]*$/, '');
-const webcal = f => BASE.replace(/^https?:/, 'webcal:') + 'cal/' + f + '.ics';
-const gcalSub = f => 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(webcal(f));
 const $ = (t, cls, txt) => { const n = document.createElement(t); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
 const link = (cls, href, txt, blank) => { const a = $('a', cls, txt); a.href = href; if (blank) { a.target = '_blank'; a.rel = 'noopener'; } return a; };
 const fmtTime = ms => new Date(ms).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
 const dayKey = ms => new Date(ms).toDateString();
-const gdate = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 function dayLabel(ms){
   const d = new Date(ms), t = new Date(), tm = new Date(Date.now() + 864e5);
   if (d.toDateString() === t.toDateString()) return 'Later today';
@@ -350,7 +341,6 @@ function inWhen(e, now){
 // Full descriptions live in desc.json, fetched the first time someone opens one.
 let DESC = null, descP = null;
 const loadDesc = () => descP || (descP = fetch('desc.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(j => (DESC = j && typeof j === 'object' ? j : {})));
-const openRemind = new Set();   // the same for "Remind me"
 const openDesc = new Set();   // cards whose description is open, so the every-minute refresh keeps them open
 // The description sits under the title, outside the card's link, closed until someone taps "About this session".
 function descBlock(ev){
@@ -409,44 +399,25 @@ function card(ev, live, st, dated){
   if (n && !teacher) tl.append(link('', '?teacher=' + encodeURIComponent(ev.u) + '#replays', n + (n === 1 ? ' replay' : ' replays')));
   if (tl.firstChild) foot.append(tl);
   if (bits.length) foot.append($('div', 'meta', bits.join(' · ')));
-  if (!live) {
-    const key = ev.id + '-' + ev.s, r = $('details', 'remind'), ways = $('div', 'ways');
-    r.open = openRemind.has(key); r.ontoggle = () => { r.open ? openRemind.add(key) : openRemind.delete(key); };
-    const g = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(ev.ti + (ev.w ? ' – ' + ev.w : '')) +
-      '&dates=' + gdate(ev.s) + '/' + gdate(ev.e) + '&details=' + encodeURIComponent('Join live (free): ' + url) + '&location=' + encodeURIComponent(url);
-    ways.append(link('', url, 'Insight Timer', true), link('', 'e/' + key + '.ics', 'Apple or Outlook calendar'), link('', g, 'Google Calendar', true));
-    r.append($('summary', '', 'Remind me'), ways);
-    foot.append(r);
-  }
+  // Insight Timer's own page for the session has its reminder (Attend) and its own Add To Calendar button.
+  if (!live) foot.append(link('remind', url, 'Remind me ↗', true));
   c.append(a);
   if (ev.d) c.append(descBlock(ev));
   c.append(foot);
   return c;
-}
-function subscribeButtons(f){
-  const b = $('div', 'btns');
-  b.append(link('btn fill', webcal(f), '📅 Apple / Outlook calendar'), link('btn', gcalSub(f), 'Google Calendar', true));
-  return b;
 }
 function renderPanel(){
   const p = document.getElementById('panel'); p.textContent = '';
   if (teacher) {
     const box = $('div', 'panel');
     box.append($('h2', '', teacherName ? 'Live sessions with ' + teacherName : 'No live sessions found for this teacher in the next week'));
-    if (teacherName) {
-      box.append($('div', '', 'Subscribe once and every new live from ' + teacherName + ' appears in your calendar automatically.'), subscribeButtons(teacher));
-    }
     if (HANDLES[teacher]) {
       const b = $('div', 'btns');
-      b.append(link('btn', IT + HANDLES[teacher], (teacherName || 'Teacher') + ' on Insight Timer: recordings, courses and more ↗', true));
+      b.append(link('btn', IT + HANDLES[teacher], (teacherName || 'Teacher') + ' on Insight Timer: follow, recordings, courses and more ↗', true));
       box.append(b);
     }
     const back = link('', location.pathname, '← All live sessions'); back.style.display = 'inline-block'; back.style.marginTop = '10px';
     box.append(back);
-    p.append(box);
-  } else if (filter !== 'ALL' && TYPE_FILE[filter]) {
-    const box = $('div', 'panel');
-    box.append($('div', '', 'Get every live ' + filter.toLowerCase() + ' session in your calendar automatically:'), subscribeButtons(TYPE_FILE[filter]));
     p.append(box);
   }
 }
@@ -478,7 +449,7 @@ function render(){
   ['ALL', 'Meditation', 'Yoga', 'Music', 'Talk', 'Other', ...Object.keys(TAGS)].filter(k => k === 'ALL' || counts[k] || filter === k).forEach(k => {
     const b = $('button', 'chip' + (filter === k ? ' on' : ''), k === 'ALL' ? 'All' : k);
     b.append($('span', 'c', String(k === 'ALL' ? evs.length : counts[k] || 0)));
-    b.onclick = () => { filter = k; sub = 'all'; setUrl(); renderPanel(); render(); };
+    b.onclick = () => { filter = k; sub = 'all'; setUrl(); render(); };
     r1.append(b);
   });
   const r0 = $('div', 'row');
@@ -861,7 +832,6 @@ async function expertPage(){
   libPage.append($('h3', '', 'Coming up'));
   if (up.length) libPage.append(list('grid', up.map(e => { const st = status(e, now); return card(e, e.s <= now || st === 'live', st, true); })));
   else libPage.append($('p', 'hint', 'None scheduled right now.'));
-  libPage.append($('p', 'hint', 'Get every new one in your calendar automatically:'), subscribeButtons('ask-the-expert'));
   }
   const res = $('div'); res.append($('p', 'hint', 'Loading…')); libPage.append($('h3', '', 'Replays'), res);
   try { const x = (await loadReplays()).filter(r => r.x); res.textContent = ''; if (x.length) replayGrid(res, x); else res.append($('p', 'hint', 'None right now.')); } catch (e) { noReplays(res); }
