@@ -48,25 +48,14 @@ input[type=search]{margin-left:auto;min-width:200px;flex:0 1 260px;border:1px so
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .btn{display:inline-block;border:1px solid var(--accent);color:var(--accent);background:#fff;border-radius:8px;padding:6px 12px;font-size:13.5px;text-decoration:none;cursor:pointer;font:inherit}
 .acts{display:flex;flex-wrap:wrap;gap:0 16px}
+button.remind::after{content:' ▾'}
+button.remind[aria-expanded=true]::after{content:' ▴'}
 button.remind{border:0;background:none;font-family:inherit;cursor:pointer;text-align:left}
-.calpick{width:min(420px,calc(100% - 32px));max-height:calc(100% - 32px);border:0;border-radius:16px;padding:8px 18px 18px;background:#fff;color:var(--ink)}
-.calpick::backdrop{background:rgba(29,27,25,.45)}
-.calhead{display:flex;align-items:center;justify-content:space-between}
-.calhead h2{margin:0;font-size:19px}
-.calhead .close{margin-right:-12px}
-.calopt{display:block;width:100%;padding:12px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-.calopt b{display:block;font-size:15.5px;font-weight:650}
-.calopt b::after{content:'▾';float:right;color:var(--muted)}
-.calopt[aria-expanded=true] b::after{content:'▴'}
-.calopt span{display:block;margin-top:2px;color:var(--muted);font-size:13px}
-.calopt:focus-visible{outline:3px solid #7fb3a2;outline-offset:1px}
-.calto{padding:0 0 14px}
-.calto[hidden]{display:none}
-.calto .btns{margin-top:0}
-.calfind{margin-top:10px!important;font-size:16px!important}
-.calrow{padding:12px 0;border-top:1px solid var(--line)}
-.calrow:first-child{margin-top:12px}
-.calwho{display:flex;align-items:center;gap:10px;font-size:15.5px}
+.ways{display:flex;flex-direction:column;gap:8px;font-size:12.5px}
+.ways[hidden]{display:none}
+.ways b{font-weight:650}
+.ways .tlinks{gap:0 10px;font-size:12px}
+.ways small{color:var(--muted);font-size:12px}
 .btn.fill{background:var(--accent);color:#fff}
 h2.day{font-size:19px;margin:30px 0 12px;display:flex;align-items:center;gap:8px}
 h2.live{color:var(--live)}
@@ -269,7 +258,6 @@ footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid va
 <main id="out"></main>
 <main class="lib" id="lib" hidden></main>
 <dialog class="menu" id="sidemenu" aria-labelledby="sideh"></dialog>
-<dialog class="calpick" id="calpick" aria-labelledby="calh"></dialog>
 <footer>
   <span id="towncredit">Place positions from <a href="https://www.geonames.org">GeoNames</a> (CC BY 4.0), map from <a href="https://www.naturalearthdata.com">Natural Earth</a>.</span> Updated about every 30 minutes, last <span id="upd"></span>.
 </footer>
@@ -326,7 +314,7 @@ const IT = 'https://insighttimer.com/';
 const LIVES_ONLY = true;
 // The world map of live sessions (map.js). Set this to false to take it, and the areas it needs, off the site.
 const MAP_ON = true;
-const VIEW = P.get('teacher') ? 'live' : !P.has('need') && [...(LIVES_ONLY ? [] : ['library']), 'teachers', 'replays', 'expert', ...(MAP_ON ? ['map'] : []), 'calendar'].includes(P.get('view')) ? P.get('view') : 'live';
+const VIEW = P.get('teacher') ? 'live' : !P.has('need') && [...(LIVES_ONLY ? [] : ['library']), 'teachers', 'replays', 'expert', ...(MAP_ON ? ['map'] : [])].includes(P.get('view')) ? P.get('view') : 'live';
 const HANDLES = DATA.handles || {};   // teachers' exact page names; Insight Timer's addresses are case-sensitive
 // Insight Timer has no Tai Chi or Pilates category, so these match words in the title or description.
 const TAGS = {'Tai Chi': /\b(tai[ -]?chi|taiji|t'ai chi)\b/i, 'Pilates': /\bpilates\b/i};
@@ -483,40 +471,31 @@ function card(ev, live, st, dated){
   if (bits.length) foot.append($('div', 'meta', bits.join(' · ')));
   // Insight Timer's own page for the session has its reminder (Attend) and its own Add To Calendar button.
   if (st !== 'ended') {
-    const acts = $('div', 'acts'), add = $('button', 'remind', 'Add to calendar'); add.type = 'button'; add.setAttribute('aria-haspopup', 'dialog');
-    add.onclick = () => openCal(ev, live);
+    const acts = $('div', 'acts'); foot.append(acts);
     if (!live) acts.append(link('remind', url, 'Remind me ↗', true));
-    acts.append(add); foot.append(acts);
+    if (!live || ev.u) {
+      const add = $('button', 'remind', 'Add to calendar'), ways = calWays(ev, live), key = ev.id + '-' + ev.s; add.type = 'button';
+      const show = on => { ways.hidden = !on; add.setAttribute('aria-expanded', String(on)); };
+      add.onclick = () => { const on = ways.hidden; on ? openCals.add(key) : openCals.delete(key); show(on); };
+      show(openCals.has(key)); acts.append(add); foot.append(ways);
+    }
   }
   c.append(a);
   if (ev.d) c.append(descBlock(ev));
   c.append(foot);
   return c;
 }
-// "Add to calendar" on a card: pick what to add, then which calendar.
+// "Add to calendar" on a card unfolds in place, like "Read more": just this live, or all of this teacher's.
+const openCals = new Set();   // kept open when the list redraws
 const gdate = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-function openCal(ev, live){
-  const box = document.getElementById('calpick'), url = 'https://insighttimer.com/events/' + ev.id; box.textContent = '';
-  const x = $('button', 'close', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.onclick = () => box.close();
-  const head = $('div', 'calhead'), h = $('h2', '', 'Add to calendar'); h.id = 'calh'; head.append(h, x); box.append(head);
-  const g = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(ev.ti + (ev.w ? ' – ' + ev.w : '')) +
-    '&dates=' + gdate(ev.s) + '/' + gdate(ev.e) + '&details=' + encodeURIComponent('Join live (free): ' + url) + '&location=' + encodeURIComponent(url);
-  const again = 'New ones are added by themselves.';
-  const ways = [
-    ...(live ? [] : [['Just this live', ev.ti, 'e/' + ev.id + '-' + ev.s + '.ics', g]]),
-    ...(ev.u ? [['All lives by ' + ev.w, again, webcal(ev.u), gcalSub(ev.u), true]] : []),
-    ['Every live on Insight Timer', again + ' That’s often more than 50 a day.', webcal('all'), gcalSub('all'), true],
-  ];
-  const rows = ways.map(([name, note, apple, google, sub]) => {
-    const b = $('button', 'calopt'), t = $('div', 'calto'); b.type = 'button'; b.append($('b', '', name), $('span', '', note));
-    const btns = $('div', 'btns'); btns.append(link('btn', google, 'Google', true), link('btn', apple, 'Apple / Outlook')); t.append(btns);
-    if (sub) t.append($('p', 'hint', 'For Google, do this on a computer. It then shows on your phone too.'));
-    b.onclick = () => { const on = t.hidden; rows.forEach(([b2, t2]) => { t2.hidden = true; b2.setAttribute('aria-expanded', 'false'); }); t.hidden = !on; b.setAttribute('aria-expanded', String(on)); };
-    t.hidden = true; b.setAttribute('aria-expanded', 'false'); box.append(b, t); return [b, t];
-  });
-  box.showModal();
+function calWays(ev, live){
+  const box = $('div', 'ways'), url = 'https://insighttimer.com/events/' + ev.id;
+  const way = (name, google, apple) => { const w = $('div'), t = $('div', 'tlinks'); t.append(link('', google, 'Google', true), link('', apple, 'Apple / Outlook')); w.append($('b', '', name), t); box.append(w); };
+  if (!live) way('Just this live', 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(ev.ti + (ev.w ? ' – ' + ev.w : '')) +
+    '&dates=' + gdate(ev.s) + '/' + gdate(ev.e) + '&details=' + encodeURIComponent('Join live (free): ' + url) + '&location=' + encodeURIComponent(url), 'e/' + ev.id + '-' + ev.s + '.ics');
+  if (ev.u) { way('All lives by ' + ev.w, gcalSub(ev.u), webcal(ev.u)); box.append($('small', '', 'New ones are added by themselves. For Google, do this on a computer.')); }
+  return box;
 }
-document.getElementById('calpick').addEventListener('click', e => { if (e.target.id === 'calpick') e.target.close(); });
 function subscribeButtons(f){
   const b = $('div', 'btns');
   b.append(link('btn fill', webcal(f), '📅 Apple / Outlook calendar'), link('btn', gcalSub(f), 'Google Calendar', true));
@@ -966,35 +945,6 @@ async function replaysPage(){
   };
   s.oninput = draw; draw();
 }
-// One place to subscribe to every live, or just one kind.
-function calendarPage(){
-  libPage.append($('p', 'hint', 'For Google Calendar, use a computer: its phone app can’t add a subscription, but it shows one you’ve added. Google can take up to a day to pick up changes.'));
-  for (const [name, f] of [['All live sessions', 'all'], ['Ask the Expert', 'ask-the-expert'], ['Meditation', 'meditation'], ['Music', 'music'], ['Talks', 'talk'], ['Yoga', 'yoga']]) {
-    const box = $('div', 'panel'); box.append($('h2', '', name));
-    if (f === 'all') box.append($('div', '', 'That’s a lot of sessions, often more than 50 a day. You can hide or remove this calendar whenever you like.'));
-    box.append(subscribeButtons(f)); libPage.append(box);
-    if (f === 'all') libPage.append(teacherCalendars());
-  }
-}
-// Type a name, then subscribe to that teacher right there.
-function teacherCalendars(){
-  const box = $('div', 'panel'), s = $('input', 'big calfind'), res = $('div');
-  s.type = 'search'; s.placeholder = 'Type a teacher’s name'; s.setAttribute('aria-label', 'Find a teacher to subscribe to');
-  s.onfocus = () => { loadFaces(); s.onfocus = null; };
-  res.setAttribute('aria-live', 'polite');
-  s.oninput = () => {
-    res.textContent = ''; const t = s.value.trim(); if (!words(t).length) return;
-    const found = TEACHERS.filter(x => matches(t, x.name));
-    if (!found.length) { res.append($('p', 'hint', 'No teacher here by that name yet. They’re added the first time they schedule a live.')); return; }
-    for (const x of found.slice(0, 6)) {
-      const row = $('div', 'calrow'), who = $('div', 'calwho');
-      who.append(mug(x.u, x.name), $('b', '', x.name)); row.append(who, subscribeButtons(x.u)); res.append(row);
-    }
-    if (found.length > 6) res.append($('p', 'hint', (found.length - 6) + ' more. Keep typing to narrow it down.'));
-  };
-  box.append($('h2', '', 'One teacher'), $('div', '', 'Every live they schedule, and no one else’s. Add as many teachers as you like.'), s, res);
-  return box;
-}
 async function expertPage(){
   const now = Date.now(), up = [...DATA.events, ...LATER].filter(e => e.x && (e.e > now || status(e, now) === 'live' || overrun(e, now)));
   if (P.get('show') === 'replays') { const a = $('p', 'hint'); a.append(link('', '?view=expert', 'See the ones coming up')); libPage.append(a); }
@@ -1024,7 +974,7 @@ const HELPDESK = 'https://help.insighttimer.com/support/solutions/';
 const TOPIC = IT + 'meditation-topics/', TECH = IT + 'techniques/', GROUP = IT + 'meditation-groups/';
 // One-tap shortcuts near the top of the menu: features first, then topics.
 // A row must open exactly what it names. Settings, Health stats and account pages have no address that does, so they have no row.
-const FEATURES = [...(LIVES_ONLY ? [['Ask the Expert', '?view=expert', 'Live talks that take your questions', 'experts replays']] : []), ['Find a teacher', '?view=teachers', 'See when they’re next live', 'teachers'], ['Replays', '?view=replays', LIVES_ONLY ? 'Past lives from every teacher' : 'From every teacher', 'missed watch again past recordings'], ['Add to your calendar', '?view=calendar', 'Every new live, added automatically', 'google apple outlook subscribe subscription ics'], ...(MAP_ON ? [['World map', '?view=map', 'See where lives come from', 'globe country']] : []), ...(LIVES_ONLY ? [] : [['Timer', IT + 'meditation-timer', '', 'bells countdown']])];
+const FEATURES = [...(LIVES_ONLY ? [['Ask the Expert', '?view=expert', 'Live talks that take your questions', 'experts replays']] : []), ['Find a teacher', '?view=teachers', 'See when they’re next live', 'teachers'], ['Replays', '?view=replays', LIVES_ONLY ? 'Past lives from every teacher' : 'From every teacher', 'missed watch again past recordings'], ...(MAP_ON ? [['World map', '?view=map', 'See where lives come from', 'globe country']] : []), ...(LIVES_ONLY ? [] : [['Timer', IT + 'meditation-timer', '', 'bells countdown']])];
 // The last row of the menu. This page opens without signing in; prices are left to it, since they change.
 const SUPPORT = [['Insight Timer Plus', IT + 'member-plus', 'Paid membership that helps fund Insight Timer', 'subscribe premium support free trial']];
 // The topics Insight Timer's own app lists as most popular.
@@ -1249,11 +1199,6 @@ function renderLibrary(){
     document.getElementById('h1').textContent = h;
     document.getElementById('intro').textContent = x ? 'Insight Timer’s series of live talks where an expert takes your questions.' : 'Missed a live? These are from every teacher, whether you follow them or not.';
     (x ? expertPage : replaysPage)();
-  } else if (VIEW === 'calendar') {
-    document.title = 'Every Insight Timer live in your calendar – unofficial guide';
-    document.getElementById('h1').textContent = 'Every live, in your calendar';
-    document.getElementById('intro').textContent = 'Subscribe once and new live sessions appear in your calendar by themselves, about a week ahead.';
-    calendarPage();
   } else if (VIEW === 'map') {
     document.title = 'World map of live sessions – unofficial Insight Timer guide';
     document.getElementById('h1').textContent = 'Live, around the world.';
