@@ -56,7 +56,7 @@ button.remind{border:0;background:none;font-family:inherit;cursor:pointer;text-a
 .ways b{font-weight:650}
 .ways .tlinks{gap:0 10px;font-size:12px}
 .ways small{color:var(--muted);font-size:12px}
-.calfind{margin-top:10px!important;font-size:16px!important}
+.calfind{margin-top:0!important;font-size:16px!important}
 .calrow{padding:12px 0;border-top:1px solid var(--line)}
 .calrow:first-child{margin-top:12px}
 .calwho{display:flex;align-items:center;gap:10px;font-size:15.5px}
@@ -949,7 +949,7 @@ async function replaysPage(){
 }
 // One place to subscribe to every live, or just one kind.
 function calendarPage(){
-  libPage.append($('p', 'hint', 'For Google Calendar, use a computer: its phone app can’t add a subscription, but it shows one you’ve added. Google can take up to a day to pick up changes.'));
+  libPage.append($('p', 'hint', 'For Google Calendar, use a computer: its phone app can’t add a subscription, but it shows one you’ve added.'));
   libPage.append(teacherCalendars());
   for (const [name, f] of [['All live sessions', 'all'], ['Ask the Expert', 'ask-the-expert'], ['Meditation', 'meditation'], ['Music', 'music'], ['Talks', 'talk'], ['Yoga', 'yoga']]) {
     const box = $('div', 'panel'); box.append($('h2', '', name));
@@ -960,7 +960,7 @@ function calendarPage(){
 // Type a name, then subscribe to that teacher right there.
 function teacherCalendars(){
   const box = $('div', 'panel'), s = $('input', 'big calfind'), res = $('div');
-  s.type = 'search'; s.placeholder = 'Type a teacher’s name'; s.setAttribute('aria-label', 'Find a teacher to subscribe to');
+  s.type = 'search'; s.placeholder = 'Search by teacher'; s.setAttribute('aria-label', 'Search by teacher');
   s.onfocus = () => { loadFaces(); s.onfocus = null; };
   res.setAttribute('aria-live', 'polite');
   s.oninput = () => {
@@ -973,7 +973,7 @@ function teacherCalendars(){
     }
     if (found.length > 6) res.append($('p', 'hint', (found.length - 6) + ' more. Keep typing to narrow it down.'));
   };
-  box.append($('h2', '', 'One teacher'), $('div', '', 'Every live they schedule, and no one else’s. Add as many teachers as you like.'), s, res);
+  box.append(s, res);
   return box;
 }
 async function expertPage(){
