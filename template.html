@@ -47,6 +47,22 @@ input[type=search]{margin-left:auto;min-width:200px;flex:0 1 260px;border:1px so
 .panel h2{margin:0 0 4px;font-size:18px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .btn{display:inline-block;border:1px solid var(--accent);color:var(--accent);background:#fff;border-radius:8px;padding:6px 12px;font-size:13.5px;text-decoration:none;cursor:pointer;font:inherit}
+.acts{display:flex;flex-wrap:wrap;gap:0 16px}
+button.remind{border:0;background:none;font-family:inherit;cursor:pointer;text-align:left}
+.calpick{width:min(420px,calc(100% - 32px));max-height:calc(100% - 32px);border:0;border-radius:16px;padding:8px 18px 18px;background:#fff;color:var(--ink)}
+.calpick::backdrop{background:rgba(29,27,25,.45)}
+.calhead{display:flex;align-items:center;justify-content:space-between}
+.calhead h2{margin:0;font-size:19px}
+.calhead .close{margin-right:-12px}
+.calopt{display:block;width:100%;padding:12px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.calopt b{display:block;font-size:15.5px;font-weight:650}
+.calopt b::after{content:'▾';float:right;color:var(--muted)}
+.calopt[aria-expanded=true] b::after{content:'▴'}
+.calopt span{display:block;margin-top:2px;color:var(--muted);font-size:13px}
+.calopt:focus-visible{outline:3px solid #7fb3a2;outline-offset:1px}
+.calto{padding:0 0 14px}
+.calto[hidden]{display:none}
+.calto .btns{margin-top:0}
 .calfind{margin-top:10px!important;font-size:16px!important}
 .calrow{padding:12px 0;border-top:1px solid var(--line)}
 .calrow:first-child{margin-top:12px}
@@ -253,6 +269,7 @@ footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid va
 <main id="out"></main>
 <main class="lib" id="lib" hidden></main>
 <dialog class="menu" id="sidemenu" aria-labelledby="sideh"></dialog>
+<dialog class="calpick" id="calpick" aria-labelledby="calh"></dialog>
 <footer>
   <span id="towncredit">Place positions from <a href="https://www.geonames.org">GeoNames</a> (CC BY 4.0), map from <a href="https://www.naturalearthdata.com">Natural Earth</a>.</span> Updated about every 30 minutes, last <span id="upd"></span>.
 </footer>
@@ -454,6 +471,7 @@ function card(ev, live, st, dated){
   // The picture already says when it starts and ends, so only add what it doesn't.
   const bits = st === 'ended' ? ['Was due to end ' + fmtTime(ev.e)] : st === 'soon' ? ['Due to start ' + fmtTime(ev.s)] : [];
   // How long the teacher has set aside for it.
+  if (live && st !== 'ended' && !overNow) bits.push('Ends ' + fmtTime(ev.e));
   if (st !== 'ended' && ev.e > ev.s) bits.push(howLong(ev.e - ev.s));
   if (dated && !live) bits.push(dayLabel(ev.s));
   if (ev.n) bits.push(ev.n.toLocaleString() + ' attending');
@@ -464,12 +482,41 @@ function card(ev, live, st, dated){
   if (tl.firstChild) foot.append(tl);
   if (bits.length) foot.append($('div', 'meta', bits.join(' · ')));
   // Insight Timer's own page for the session has its reminder (Attend) and its own Add To Calendar button.
-  if (!live) foot.append(link('remind', url, 'Remind me ↗', true));
+  if (st !== 'ended') {
+    const acts = $('div', 'acts'), add = $('button', 'remind', 'Add to calendar'); add.type = 'button'; add.setAttribute('aria-haspopup', 'dialog');
+    add.onclick = () => openCal(ev, live);
+    if (!live) acts.append(link('remind', url, 'Remind me ↗', true));
+    acts.append(add); foot.append(acts);
+  }
   c.append(a);
   if (ev.d) c.append(descBlock(ev));
   c.append(foot);
   return c;
 }
+// "Add to calendar" on a card: pick what to add, then which calendar.
+const gdate = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+function openCal(ev, live){
+  const box = document.getElementById('calpick'), url = 'https://insighttimer.com/events/' + ev.id; box.textContent = '';
+  const x = $('button', 'close', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.onclick = () => box.close();
+  const head = $('div', 'calhead'), h = $('h2', '', 'Add to calendar'); h.id = 'calh'; head.append(h, x); box.append(head);
+  const g = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(ev.ti + (ev.w ? ' – ' + ev.w : '')) +
+    '&dates=' + gdate(ev.s) + '/' + gdate(ev.e) + '&details=' + encodeURIComponent('Join live (free): ' + url) + '&location=' + encodeURIComponent(url);
+  const again = 'New ones are added by themselves.';
+  const ways = [
+    ...(live ? [] : [['Just this live', ev.ti, 'e/' + ev.id + '-' + ev.s + '.ics', g]]),
+    ...(ev.u ? [['All lives by ' + ev.w, again, webcal(ev.u), gcalSub(ev.u), true]] : []),
+    ['Every live on Insight Timer', again + ' That’s often more than 50 a day.', webcal('all'), gcalSub('all'), true],
+  ];
+  const rows = ways.map(([name, note, apple, google, sub]) => {
+    const b = $('button', 'calopt'), t = $('div', 'calto'); b.type = 'button'; b.append($('b', '', name), $('span', '', note));
+    const btns = $('div', 'btns'); btns.append(link('btn', google, 'Google', true), link('btn', apple, 'Apple / Outlook')); t.append(btns);
+    if (sub) t.append($('p', 'hint', 'For Google, do this on a computer. It then shows on your phone too.'));
+    b.onclick = () => { const on = t.hidden; rows.forEach(([b2, t2]) => { t2.hidden = true; b2.setAttribute('aria-expanded', 'false'); }); t.hidden = !on; b.setAttribute('aria-expanded', String(on)); };
+    t.hidden = true; b.setAttribute('aria-expanded', 'false'); box.append(b, t); return [b, t];
+  });
+  box.showModal();
+}
+document.getElementById('calpick').addEventListener('click', e => { if (e.target.id === 'calpick') e.target.close(); });
 function subscribeButtons(f){
   const b = $('div', 'btns');
   b.append(link('btn fill', webcal(f), '📅 Apple / Outlook calendar'), link('btn', gcalSub(f), 'Google Calendar', true));
@@ -1227,7 +1274,6 @@ if (Date.now() - DATA.updated > 3 * 36e5) {
   document.getElementById('stale').append(st);
 }
 buildSide();
-if (VIEW === 'live' && !teacher) document.getElementById('mapbar').append(link('chip', '?view=calendar', 'Add to your calendar'));
 if (MAP_ON && VIEW === 'live' && !teacher) document.getElementById('mapbar').append(link('chip', '?view=map', 'World map'));
 if (VIEW === 'live') { renderPanel(); render(); if (teacher) { document.getElementById('controls').style.position = 'static'; teacherReplays(); } } else renderLibrary();
 const tick = () => { countNow(); if (VIEW === 'live' && !/^(search|select-one)$/.test(document.activeElement?.type)) render(); if (VIEW === 'map' && typeof mapRefresh === 'function') mapRefresh(); };
