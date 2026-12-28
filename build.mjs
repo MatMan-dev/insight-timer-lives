@@ -1,5 +1,5 @@
 // Builds docs/: an unofficial page listing every upcoming Insight Timer live session,
-// plus calendar feeds (per teacher, per type) and a one-off .ics file per session.
+// plus calendar feeds (every live, per type, per teacher) and a one-off .ics file per session.
 // Runs on GitHub Actions every 30 minutes. No dependencies (Node 20+).
 import { writeFileSync, mkdirSync, readFileSync, existsSync, rmSync, cpSync } from 'node:fs';
 import { teacherPlace } from './places.mjs';
@@ -193,6 +193,7 @@ for (const [u, name] of Object.entries(teachers)) {
 for (const [k, f] of Object.entries(TYPE_FILES)) {
   writeFileSync(out(`cal/${f}.ics`), calendar(`Insight Timer live ${TYPE_NAMES[f]}`, all.filter(e => e.k === k), false));
 }
+writeFileSync(out('cal/all.ics'), calendar('Insight Timer: every live session', all, false));
 writeFileSync(out('cal/ask-the-expert.ics'), calendar('Insight Timer: Ask the Expert', all.filter(e => e.x), false));
 for (const e of [...events, ...later]) writeFileSync(out(`e/${e.id}-${e.s}.ics`), calendar(e.ti, [e], true));
 
