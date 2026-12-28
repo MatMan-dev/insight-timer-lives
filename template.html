@@ -47,6 +47,10 @@ input[type=search]{margin-left:auto;min-width:200px;flex:0 1 260px;border:1px so
 .panel h2{margin:0 0 4px;font-size:18px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .btn{display:inline-block;border:1px solid var(--accent);color:var(--accent);background:#fff;border-radius:8px;padding:6px 12px;font-size:13.5px;text-decoration:none;cursor:pointer;font:inherit}
+.calfind{margin-top:10px!important;font-size:16px!important}
+.calrow{padding:12px 0;border-top:1px solid var(--line)}
+.calrow:first-child{margin-top:12px}
+.calwho{display:flex;align-items:center;gap:10px;font-size:15.5px}
 .btn.fill{background:var(--accent);color:#fff}
 h2.day{font-size:19px;margin:30px 0 12px;display:flex;align-items:center;gap:8px}
 h2.live{color:var(--live)}
@@ -922,9 +926,27 @@ function calendarPage(){
     const box = $('div', 'panel'); box.append($('h2', '', name));
     if (f === 'all') box.append($('div', '', 'That’s a lot of sessions, often more than 50 a day. You can hide or remove this calendar whenever you like.'));
     box.append(subscribeButtons(f)); libPage.append(box);
+    if (f === 'all') libPage.append(teacherCalendars());
   }
-  const one = $('p', 'hint', 'Only want one teacher? '); one.append(link('', '?view=teachers', 'Find them'), ' and subscribe on their page.');
-  libPage.append(one);
+}
+// Type a name, then subscribe to that teacher right there.
+function teacherCalendars(){
+  const box = $('div', 'panel'), s = $('input', 'big calfind'), res = $('div');
+  s.type = 'search'; s.placeholder = 'Type a teacher’s name'; s.setAttribute('aria-label', 'Find a teacher to subscribe to');
+  s.onfocus = () => { loadFaces(); s.onfocus = null; };
+  res.setAttribute('aria-live', 'polite');
+  s.oninput = () => {
+    res.textContent = ''; const t = s.value.trim(); if (!words(t).length) return;
+    const found = TEACHERS.filter(x => matches(t, x.name));
+    if (!found.length) { res.append($('p', 'hint', 'No teacher here by that name yet. They’re added the first time they schedule a live.')); return; }
+    for (const x of found.slice(0, 6)) {
+      const row = $('div', 'calrow'), who = $('div', 'calwho');
+      who.append(mug(x.u, x.name), $('b', '', x.name)); row.append(who, subscribeButtons(x.u)); res.append(row);
+    }
+    if (found.length > 6) res.append($('p', 'hint', (found.length - 6) + ' more. Keep typing to narrow it down.'));
+  };
+  box.append($('h2', '', 'One teacher'), $('div', '', 'Every live they schedule, and no one else’s. Add as many teachers as you like.'), s, res);
+  return box;
 }
 async function expertPage(){
   const now = Date.now(), up = [...DATA.events, ...LATER].filter(e => e.x && (e.e > now || status(e, now) === 'live' || overrun(e, now)));
