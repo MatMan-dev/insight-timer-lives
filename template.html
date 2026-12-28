@@ -476,13 +476,11 @@ function card(ev, live, st, dated){
   // Insight Timer's own page for the session has its reminder (Attend) and its own Add To Calendar button.
   if (st !== 'ended') {
     const acts = $('div', 'acts'); foot.append(acts);
-    if (!live) acts.append(link('remind', url, 'Remind me ↗', true));
-    if (!live || ev.u) {
-      const add = $('button', 'remind', 'Add to calendar'), ways = calWays(ev, live), key = ev.id + '-' + ev.s; add.type = 'button';
-      const show = on => { ways.hidden = !on; add.setAttribute('aria-expanded', String(on)); };
-      add.onclick = () => { const on = ways.hidden; on ? openCals.add(key) : openCals.delete(key); show(on); };
-      show(openCals.has(key)); acts.append(add); foot.append(ways);
-    }
+    acts.append(link('remind', url, 'Remind me ↗', true));
+    const add = $('button', 'remind', 'Add to calendar'), ways = calWays(ev), key = ev.id + '-' + ev.s; add.type = 'button';
+    const show = on => { ways.hidden = !on; add.setAttribute('aria-expanded', String(on)); };
+    add.onclick = () => { const on = ways.hidden; on ? openCals.add(key) : openCals.delete(key); show(on); };
+    show(openCals.has(key)); acts.append(add); foot.append(ways);
   }
   c.append(a);
   if (ev.d) c.append(descBlock(ev));
@@ -492,10 +490,10 @@ function card(ev, live, st, dated){
 // "Add to calendar" on a card unfolds in place, like "Read more": just this live, or all of this teacher's.
 const openCals = new Set();   // kept open when the list redraws
 const gdate = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-function calWays(ev, live){
+function calWays(ev){
   const box = $('div', 'ways'), url = 'https://insighttimer.com/events/' + ev.id;
   const way = (name, google, apple) => { const w = $('div'), t = $('div', 'tlinks'); t.append(link('', google, 'Google', true), link('', apple, 'Apple / Outlook')); w.append($('b', '', name), t); box.append(w); };
-  if (!live) way('Just this live', 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(ev.ti + (ev.w ? ' – ' + ev.w : '')) +
+  way('Just this live', 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(ev.ti + (ev.w ? ' – ' + ev.w : '')) +
     '&dates=' + gdate(ev.s) + '/' + gdate(ev.e) + '&details=' + encodeURIComponent('Join live (free): ' + url) + '&location=' + encodeURIComponent(url), 'e/' + ev.id + '-' + ev.s + '.ics');
   if (ev.u) { way('All lives by ' + ev.w, gcalSub(ev.u), webcal(ev.u)); box.append($('small', '', 'New ones are added by themselves. For Google, do this on a computer.')); }
   return box;
