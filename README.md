@@ -6,7 +6,7 @@ A GitHub Action, started every 30 minutes by the Cloudflare Worker in `relay/`, 
 
 Ask the Expert has its own page, and each teacher's page lists their replays. The Replays page (`?view=replays`) lists every teacher's. The replay list is refreshed twice a day (`replays.mjs`) and reused from the published site in between.
 
-"Add to calendar" on each card offers that one live, or a subscription to all of that teacher's lives. Tapping a type offers a subscription to that type. `cal/all.ics` (every live) isn't linked anywhere, but is still built for anyone already subscribed.
+"Add to calendar" on each card offers that one live, or a subscription to all of that teacher's lives. Tapping a type offers a subscription to that type. The calendar page (`?view=calendar`) has all of these in one place, plus every live (`cal/all.ics`), with a teacher search at the top.
 
 "Teachers near you" is switched off for now (`NEAR_ON` in `template.html`). It uses the town on each teacher's Insight Timer profile, which arrives with the sessions, and looks up visitors' towns in `places/` ([GeoNames](https://www.geonames.org), CC BY 4.0; remade with `scripts/make-places.mjs`). A visitor's town stays in their browser. Teachers' towns are only used while the page is being built and are never saved in this repository, so if it's switched on it covers only teachers with a session coming up.
 
